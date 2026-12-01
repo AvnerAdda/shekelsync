@@ -4934,6 +4934,80 @@
         "import": "Import {{count}}"
       }
     },
+    "pension": {
+      "title": "Pension providers",
+      "subtitle": "Sync pension, keren hishtalmut and gemel balances automatically.",
+      "connect": "Connect",
+      "connectTitle": "Connect a pension provider",
+      "provider": "Provider",
+      "idNumber": "ID number",
+      "idNumberHelper": "The ID number your funds are registered under.",
+      "nickname": "Name (optional)",
+      "privacyNote": "Your ID number and login token are stored encrypted on this computer. Balances are fetched from the provider's app service.",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "empty": "No providers connected. Phoenix and Migdal are supported.",
+      "synced": "Funds updated: {{count}}.",
+      "confirmRemove": "Disconnect {{provider}}? The investment accounts and their history stay.",
+      "status": {
+        "needsVerification": "Verify phone",
+        "failed": "Last sync failed",
+        "synced": "Synced {{date}}",
+        "notSynced": "Not synced yet"
+      },
+      "actions": {
+        "verify": "Verify phone",
+        "sync": "Sync now",
+        "remove": "Disconnect"
+      },
+      "productTypes": {
+        "pension": "Pension",
+        "hishtalmut": "Keren hishtalmut",
+        "gemel": "Kupat gemel",
+        "gemel_investment": "Investment gemel",
+        "financial_savings": "Savings policy",
+        "pizuim": "Severance fund",
+        "child_savings": "Child savings",
+        "life_savings": "Managers' insurance"
+      },
+      "errors": {
+        "invalid_id_number": "Enter a valid ID number.",
+        "unknown_provider": "Choose a provider.",
+        "verification_required": "Verify your phone again to keep syncing.",
+        "provider_unavailable": "The provider couldn't be reached. Try again later.",
+        "provider_changed": "The provider's service changed. Syncing may need an update.",
+        "account_blocked": "The provider has blocked this login.",
+        "invalid_credentials": "The provider didn't recognise these details.",
+        "generic": "Something went wrong. Try again."
+      },
+      "verify": {
+        "title": "Verify with {{provider}}",
+        "intro": "The provider confirms it's you with an SMS code. You do this once; after that, syncs sign in on their own for several months.",
+        "phoneLabel": "Mobile number",
+        "phoneHelper": "The number registered with the provider. It is only used to send the code and is not saved.",
+        "registeredPhone": "The code goes to the mobile number the provider has on file.",
+        "codeLabel": "SMS code",
+        "actions": {
+          "sendCode": "Send code",
+          "verify": "Verify",
+          "resend": "Send a new code",
+          "later": "Later"
+        },
+        "errors": {
+          "invalid_phone_number": "Enter the mobile number registered with the provider.",
+          "invalid_credentials": "The provider didn't recognise these details.",
+          "invalid_code": "Enter the digits from the SMS.",
+          "code_rejected": "That code wasn't accepted. Attempts left: {{count}}.",
+          "too_many_attempts": "Too many wrong codes. Send a new code.",
+          "session_expired": "The code expired. Send a new code.",
+          "session_not_found": "This code request is no longer active. Send a new code.",
+          "provider_unavailable": "The provider couldn't be reached. Try again later.",
+          "provider_changed": "The provider's service changed. Syncing may need an update.",
+          "account_blocked": "The provider has blocked this login.",
+          "generic": "Something went wrong. Try again."
+        }
+      }
+    },
     "credentialsUpdate": {
       "title": "Update credentials",
       "description": "Update the saved login details for this account. Leave Password blank to keep the current one.",
