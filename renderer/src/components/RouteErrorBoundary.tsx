@@ -5,6 +5,7 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { signalStartupReady } from '@renderer/app/startup/startup-readiness';
 import { trackRendererError } from '@renderer/features/usage-analytics/hooks/useUsageAnalyticsSettings';
 
@@ -16,7 +17,7 @@ interface ErrorContent {
 
 const getErrorContent = (
   error: unknown,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction<'translation', 'routeError'>,
 ): ErrorContent => {
   if (isRouteErrorResponse(error)) {
     if (error.status === 404) {
