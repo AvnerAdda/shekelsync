@@ -2206,7 +2206,7 @@ handleIpc('diagnostics:copy', async (event) => {
       appVersion: app.getVersion(),
       telegram: await getTelegramBotService().getDiagnostics(),
     });
-    clipboard.writeText(JSON.stringify(payload, null, 2));
+    await clipboard.writeText(JSON.stringify(payload, null, 2));
     return { success: true };
   } catch (error) {
     console.error('Diagnostics copy failed:', error);

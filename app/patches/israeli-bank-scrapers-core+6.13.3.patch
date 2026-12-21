@@ -1,7 +1,8 @@
 diff --git a/node_modules/israeli-bank-scrapers-core/lib/scrapers/discount.js b/node_modules/israeli-bank-scrapers-core/lib/scrapers/discount.js
+index 3fe549e..7ff3976 100644
 --- a/node_modules/israeli-bank-scrapers-core/lib/scrapers/discount.js
 +++ b/node_modules/israeli-bank-scrapers-core/lib/scrapers/discount.js
-@@ -80,9 +80,21 @@
+@@ -80,9 +80,21 @@ async function fetchAccountData(page, options) {
    return accountData;
  }
  async function navigateOrErrorLabel(page) {
@@ -24,11 +25,12 @@ diff --git a/node_modules/israeli-bank-scrapers-core/lib/scrapers/discount.js b/
    }
  }
 diff --git a/node_modules/israeli-bank-scrapers-core/lib/scrapers/mizrahi.js b/node_modules/israeli-bank-scrapers-core/lib/scrapers/mizrahi.js
+index 8486765..342f07b 100644
 --- a/node_modules/israeli-bank-scrapers-core/lib/scrapers/mizrahi.js
 +++ b/node_modules/israeli-bank-scrapers-core/lib/scrapers/mizrahi.js
-@@ -120,6 +120,51 @@
-     'Content-Type': request.headers()['content-type']
-   };
+@@ -134,6 +134,51 @@ function getCompositeTransactionIdentifier(row) {
+   const transactionDate = (row.MC02PeulaTaaEZ || '').replace(/\D/g, '');
+   return `${row.MC02AsmahtaMekoritEZ}_${transactionNumber}_${transactionDate}_${row.MC02SchumEZ}`;
  }
 +function parseBalance(value) {
 +  if (value === undefined || value === null) {
@@ -75,10 +77,10 @@ diff --git a/node_modules/israeli-bank-scrapers-core/lib/scrapers/mizrahi.js b/n
 +  }
 +  return bestBalance;
 +}
- function getTransactionIdentifier(row) {
+ function getTransactionIdentifier(row, compositeTransactionIdentifier = false) {
    if (!row.MC02AsmahtaMekoritEZ) {
      return undefined;
-@@ -260,10 +305,14 @@
+@@ -277,10 +322,14 @@ class MizrahiScraper extends _baseScraperWithBrowser.BaseScraperWithBrowser {
      const oshTxnAfterStartDate = oshTxn.filter(txn => (0, _moment.default)(txn.date).isSameOrAfter(startMoment));
      const pendingTxn = await this.getPendingTransactions();
      const allTxn = oshTxnAfterStartDate.concat(pendingTxn);
