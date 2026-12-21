@@ -4930,6 +4930,80 @@
         "import": "Importer {{count}}"
       }
     },
+    "pension": {
+      "title": "Caisses de retraite",
+      "subtitle": "Synchronisez automatiquement vos soldes de retraite, keren hishtalmut et kupat gemel.",
+      "connect": "Connecter",
+      "connectTitle": "Connecter une caisse",
+      "provider": "Caisse",
+      "idNumber": "Numéro d'identité",
+      "idNumberHelper": "Le numéro d'identité sous lequel vos fonds sont enregistrés.",
+      "nickname": "Nom (facultatif)",
+      "privacyNote": "Votre numéro d'identité et votre jeton de connexion sont stockés chiffrés sur cet ordinateur. Les soldes viennent du service de l'application de la caisse.",
+      "cancel": "Annuler",
+      "continue": "Continuer",
+      "empty": "Aucune caisse connectée. Phoenix et Migdal sont pris en charge.",
+      "synced": "Fonds mis à jour : {{count}}.",
+      "confirmRemove": "Déconnecter {{provider}} ? Les comptes d'investissement et leur historique sont conservés.",
+      "status": {
+        "needsVerification": "Vérifier le téléphone",
+        "failed": "Échec de la dernière synchronisation",
+        "synced": "Synchronisé le {{date}}",
+        "notSynced": "Pas encore synchronisé"
+      },
+      "actions": {
+        "verify": "Vérifier le téléphone",
+        "sync": "Synchroniser",
+        "remove": "Déconnecter"
+      },
+      "productTypes": {
+        "pension": "Retraite",
+        "hishtalmut": "Keren hishtalmut",
+        "gemel": "Kupat gemel",
+        "gemel_investment": "Gemel d'investissement",
+        "financial_savings": "Police d'épargne",
+        "pizuim": "Fonds d'indemnités",
+        "child_savings": "Épargne enfant",
+        "life_savings": "Assurance cadres"
+      },
+      "errors": {
+        "invalid_id_number": "Saisissez un numéro d'identité valide.",
+        "unknown_provider": "Choisissez une caisse.",
+        "verification_required": "Vérifiez de nouveau votre téléphone pour continuer à synchroniser.",
+        "provider_unavailable": "La caisse est injoignable. Réessayez plus tard.",
+        "provider_changed": "Le service de la caisse a changé. La synchronisation devra peut-être être mise à jour.",
+        "account_blocked": "La caisse a bloqué cette connexion.",
+        "invalid_credentials": "La caisse n'a pas reconnu ces informations.",
+        "generic": "Une erreur s'est produite. Réessayez."
+      },
+      "verify": {
+        "title": "Vérification avec {{provider}}",
+        "intro": "La caisse confirme votre identité par un code SMS. Vous ne le faites qu'une fois ; ensuite, les synchronisations se connectent seules pendant plusieurs mois.",
+        "phoneLabel": "Numéro de mobile",
+        "phoneHelper": "Le numéro enregistré auprès de la caisse. Il sert uniquement à envoyer le code et n'est pas conservé.",
+        "registeredPhone": "Le code est envoyé au numéro de mobile enregistré auprès de la caisse.",
+        "codeLabel": "Code SMS",
+        "actions": {
+          "sendCode": "Envoyer le code",
+          "verify": "Vérifier",
+          "resend": "Envoyer un nouveau code",
+          "later": "Plus tard"
+        },
+        "errors": {
+          "invalid_phone_number": "Saisissez le numéro de mobile enregistré auprès de la caisse.",
+          "invalid_credentials": "La caisse n'a pas reconnu ces informations.",
+          "invalid_code": "Saisissez les chiffres du SMS.",
+          "code_rejected": "Code refusé. Tentatives restantes : {{count}}.",
+          "too_many_attempts": "Trop de codes erronés. Envoyez un nouveau code.",
+          "session_expired": "Le code a expiré. Envoyez un nouveau code.",
+          "session_not_found": "Cette demande de code n'est plus active. Envoyez un nouveau code.",
+          "provider_unavailable": "La caisse est injoignable. Réessayez plus tard.",
+          "provider_changed": "Le service de la caisse a changé. La synchronisation devra peut-être être mise à jour.",
+          "account_blocked": "La caisse a bloqué cette connexion.",
+          "generic": "Une erreur s'est produite. Réessayez."
+        }
+      }
+    },
     "credentialsUpdate": {
       "title": "Mettre à jour les identifiants",
       "description": "Mettez à jour les identifiants enregistrés pour ce compte. Laissez le mot de passe vide pour conserver l'actuel.",

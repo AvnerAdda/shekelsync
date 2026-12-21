@@ -266,7 +266,13 @@ async function setupAPIServer(mainWindow, options = {}) {
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'statement-import.js')).createStatementImportRouter()),
   );
 
-  // Guide tips (post-onboarding checklist) – lazy load
+  // Pension / keren hishtalmut / gemel provider sync – lazy load
+  app.use(
+    '/api/pension',
+    lazyRouter(() => require(resolveAppPath('server', 'routes', 'pension.js')).createPensionRouter()),
+  );
+
+    // Guide tips (post-onboarding checklist) – lazy load
   app.use(
     '/api/guide-tips',
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'guide-tips.js')).createGuideTipsRouter()),

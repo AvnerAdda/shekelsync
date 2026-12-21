@@ -62,6 +62,7 @@ import AccountPairingModal from './AccountPairingModal';
 import OneZeroVerificationDialog from './OneZeroVerificationDialog';
 import StatementImportDialog from '@renderer/features/statement-import/components/StatementImportDialog';
 import InvestmentAccountSuggestionsCard from '@renderer/features/investments/components/InvestmentAccountSuggestionsCard';
+import PensionConnectionsPanel from '@renderer/features/investments/components/pension/PensionConnectionsPanel';
 import CreditCardSuggestionsCard from '@renderer/features/investments/components/CreditCardSuggestionsCard';
 import SmartInvestmentAccountForm from '@renderer/features/investments/components/SmartInvestmentAccountForm';
 import RealEstateSimulatorDialog from '@renderer/features/investments/components/RealEstateSimulatorDialog';
@@ -3507,6 +3508,9 @@ export default function AccountsModal({ isOpen, onClose, openRequest }: Accounts
           {activeTab === 1 && (
             <Box>
               {/* Investments & Savings Tab */}
+
+              {/* Pension / keren hishtalmut / gemel providers synced automatically */}
+              {!isAdding && <PensionConnectionsPanel onSynced={() => { fetchInvestmentAccounts(); }} />}
 
               {/* Smart Investment Account Suggestions - Show at top */}
               {!isAdding && (

@@ -1523,10 +1523,39 @@ const TABLE_DEFINITIONS = [
       opened_date TEXT,
       UNIQUE (employment_id, kind)
     );`,
+  `CREATE TABLE IF NOT EXISTS pension_connections (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      provider TEXT NOT NULL CHECK (provider IN ('haphoenix', 'migdal')),
+      nickname TEXT,
+      id_number TEXT NOT NULL,
+      long_term_token TEXT,
+      verified_at TEXT,
+      last_sync_at TEXT,
+      last_sync_status TEXT CHECK (last_sync_status IS NULL OR last_sync_status IN ('success', 'failed', 'verification_required')),
+      last_sync_error TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );`,
+  `CREATE TABLE IF NOT EXISTS pension_policy_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      connection_id INTEGER NOT NULL REFERENCES pension_connections(id) ON DELETE CASCADE,
+      policy_id TEXT NOT NULL,
+      account_id INTEGER REFERENCES investment_accounts(id) ON DELETE SET NULL,
+      product_type TEXT,
+      fund_name TEXT,
+      last_balance REAL,
+      last_balance_date TEXT,
+      last_synced_at TEXT,
+      details_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (connection_id, policy_id)
+    );`,
 ];
 
 const INDEX_STATEMENTS = [
   'CREATE INDEX IF NOT EXISTS idx_payroll_contribution_plans_account ON payroll_contribution_plans (account_id);',
+  'CREATE INDEX IF NOT EXISTS idx_pension_policy_links_account ON pension_policy_links (account_id);',
   'CREATE INDEX IF NOT EXISTS idx_real_estate_property_costs_account ON real_estate_property_costs (account_id, cost_date);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_loans_account ON mortgage_loans (account_id);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_tracks_loan ON mortgage_tracks (loan_id, sort_order);',
