@@ -636,7 +636,7 @@ async function loadObservedMetrics(client, endDate = new Date()) {
       LEFT JOIN category_definitions parent ON cd.parent_id = parent.id
       LEFT JOIN (
         SELECT DISTINCT transaction_identifier, transaction_vendor
-        FROM transaction_pairing_exclusions
+        FROM excluded_transactions
       ) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor

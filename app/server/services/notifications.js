@@ -345,7 +345,7 @@ async function aggregateNetMetrics(client, startDate, endDate) {
        END) AS tx_count
      FROM transactions t
      LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-     LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+     LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
        ON t.identifier = tpe.transaction_identifier
        AND t.vendor = tpe.transaction_vendor
      WHERE t.date >= $1
@@ -666,7 +666,7 @@ async function getNotifications(query = {}) {
         FROM transactions t
         LEFT JOIN category_definitions cd ON cd.id = t.category_definition_id
         LEFT JOIN category_definitions parent ON parent.id = cd.parent_id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1

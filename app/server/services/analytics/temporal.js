@@ -12,7 +12,7 @@ const LOCAL_EFFECTIVE_DATETIME_SQL = `datetime(${EFFECTIVE_DATETIME_SQL}, 'local
 const COUNTED_SPENDING_SQL = `
         AND NOT ${getCreditCardRepaymentCategoryCondition('cd')}
         AND ${dialect.excludePikadon('t')}
-        AND NOT EXISTS (SELECT 1 FROM transaction_pairing_exclusions tpe
+        AND NOT EXISTS (SELECT 1 FROM excluded_transactions tpe
           WHERE tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor)`;
 const HAS_PRECISE_TIME_SQL = `strftime('%M', ${LOCAL_EFFECTIVE_DATETIME_SQL}) != '00'`;
 let databaseAdapter = database;

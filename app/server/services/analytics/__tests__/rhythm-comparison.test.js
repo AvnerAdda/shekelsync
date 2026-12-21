@@ -199,7 +199,7 @@ describe('rhythm comparison', () => {
 
     await service.getRhythmComparison({ granularity: 'week', today: '2026-11-11' });
     const sql = query.mock.calls.map(([text]) => String(text)).find((text) => text.includes('AS stored_type'));
-    expect(sql).toContain('transaction_pairing_exclusions');
+    expect(sql).toContain('excluded_transactions');
     expect(sql).toContain('is_pikadon_related');
     expect(sql).toContain('פרעון כרטיס אשראי');
 

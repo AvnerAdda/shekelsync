@@ -16,6 +16,8 @@ function createDatabase() {
       identifier TEXT, vendor TEXT, date TEXT, price REAL, category_type TEXT,
       category_definition_id INTEGER, status TEXT
     );
+    CREATE TABLE transaction_merge_members (merge_id INTEGER, transaction_identifier TEXT, transaction_vendor TEXT);
+    CREATE VIEW excluded_transactions AS SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions UNION SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;
     CREATE TABLE transaction_pairing_exclusions (
       transaction_identifier TEXT, transaction_vendor TEXT
     );

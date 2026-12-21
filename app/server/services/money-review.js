@@ -5,10 +5,12 @@ const financialTruthService = require('./financial-truth.js');
 const forecastService = require('./forecast.js');
 const expectedDepositsService = require('./analytics/expected-deposits.js');
 const questsService = require('./analytics/quests.js');
+const possibleDuplicatesService = require('./transactions/possible-duplicates.js');
 
 const REVIEW_NOTIFICATION_PREFIX = 'money_review:notification:';
 const REVIEW_SUBSCRIPTION_PREFIX = 'money_review:subscription:';
 const REVIEW_DEPOSIT_PREFIX = 'money_review:deposit:';
+const REVIEW_DUPLICATE_PREFIX = 'money_review:duplicate:';
 const REVIEW_STATUSES = new Set(['active', 'accepted', 'snoozed', 'resolved', 'dismissed']);
 const SNOOZE_DAYS = new Map([
   ['1_week', 7],
@@ -258,9 +260,49 @@ function missingDepositToSmartAction(deposit) {
   };
 }
 
+const mergeCandidate = (row) => ({
+  identifier: row.identifier,
+  vendor: row.vendor,
+  name: row.name || null,
+  price: Number(row.price) || 0,
+  date: row.date,
+});
+
+/** Two rows that look like one charge recorded twice, offered for merging. */
+function possibleDuplicateToSmartAction(pair) {
+  if (!pair?.key || !pair.keep || !pair.copy) return null;
+  const name = pair.keep.name || pair.copy.name || pair.keep.vendor;
+  const amount = Math.abs(Number(pair.keep.price) || 0);
+  const day = String(pair.keep.date || '').slice(0, 10);
+  return {
+    actionType: 'anomaly',
+    severity: 'medium',
+    title: `${name} may be recorded twice`,
+    description: `Two transactions of ${amount} around ${day} look like the same charge. Merge them so totals count it once.`,
+    detectedAt: `${String(pair.copy.date || pair.keep.date).slice(0, 10)}T00:00:00.000Z`,
+    recurrenceKey: `${REVIEW_DUPLICATE_PREFIX}${pair.key}`,
+    potentialImpact: amount,
+    confidence: 0.8,
+    metadata: {
+      source: 'possible_duplicate',
+      notificationType: 'possible_duplicate',
+      data: {
+        name,
+        amount,
+        date: pair.keep.date,
+        vendors: [pair.keep.vendor, pair.copy.vendor],
+      },
+      actions: [{
+        action: 'merge_duplicates',
+        params: { kind: 'duplicate', transactions: [mergeCandidate(pair.keep), mergeCandidate(pair.copy)] },
+      }],
+    },
+  };
+}
+
 function resolveGroup(row, metadata) {
   const notificationType = metadata.notificationType;
-  if (['stale_sync', 'uncategorized_transactions', 'new_vendor'].includes(notificationType)) {
+  if (['stale_sync', 'uncategorized_transactions', 'new_vendor', 'possible_duplicate'].includes(notificationType)) {
     return 'data';
   }
   if (
@@ -490,7 +532,13 @@ async function getMoneyReview(options = {}) {
       console.warn('Money Review expected deposits unavailable:', error?.message || error);
       return { available: false, missing: [], trackedPatternIds: new Set() };
     });
-  const [notificationPayload, subscriptionResult, depositResult] = await Promise.all([
+  const duplicateRequest = possibleDuplicatesService.detectPossibleDuplicates()
+    .then((pairs) => ({ available: true, pairs }))
+    .catch((error) => {
+      console.warn('Money Review duplicate detection unavailable:', error?.message || error);
+      return { available: false, pairs: [] };
+    });
+  const [notificationPayload, subscriptionResult, depositResult, duplicateResult] = await Promise.all([
     notificationsService.getNotifications({
       type: 'all',
       severity: 'all',
@@ -499,6 +547,7 @@ async function getMoneyReview(options = {}) {
     }),
     subscriptionRequest,
     depositRequest,
+    duplicateRequest,
   ]);
   const notificationActions = normalizeNotificationResponse(notificationPayload)
     .map(notificationToSmartAction)
@@ -514,6 +563,9 @@ async function getMoneyReview(options = {}) {
     .filter(Boolean);
   const depositActions = depositResult.missing
     .map(missingDepositToSmartAction)
+    .filter(Boolean);
+  const duplicateActions = duplicateResult.pairs
+    .map(possibleDuplicateToSmartAction)
     .filter(Boolean);
 
   const client = await database.getClient();
@@ -534,6 +586,9 @@ async function getMoneyReview(options = {}) {
       }
       if (depositResult.available) {
         await upsertGeneratedActions(client, depositActions, REVIEW_DEPOSIT_PREFIX);
+      }
+      if (duplicateResult.available) {
+        await upsertGeneratedActions(client, duplicateActions, REVIEW_DUPLICATE_PREFIX);
       }
       const result = await client.query(`
         SELECT * FROM smart_action_items
@@ -693,6 +748,7 @@ module.exports = {
     normalizeNotificationResponse,
     normalizeReviewRow,
     notificationToSmartAction,
+    possibleDuplicateToSmartAction,
     priorityForRow,
     subscriptionAlertToSmartAction,
     upsertGeneratedActions,

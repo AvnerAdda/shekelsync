@@ -93,7 +93,32 @@
     "emptyTitle": "Aucune activité trouvée",
     "emptyDescription": "Essayez une autre recherche ou synchronisez vos comptes.",
     "refresh": "Actualiser l’activité",
-    "unknownDate": "Date indisponible"
+    "unknownDate": "Date indisponible",
+    "select": "Sélectionner",
+    "cancelSelect": "Terminer la sélection",
+    "selectedCount": "{{count}} sélectionnée(s)",
+    "selectRow": "Sélectionner {{name}}",
+    "mergeAction": "Fusionner…",
+    "mergedChip": "Fusionnée",
+    "mixedSigns": "Impossible de fusionner des revenus et des dépenses ensemble.",
+    "notSelectableMerged": "Déjà fusionnée. Annulez d'abord la fusion depuis ses détails.",
+    "notSelectablePending": "Les transactions en attente peuvent être fusionnées une fois comptabilisées.",
+    "merge": {
+      "title": "Fusionner {{count}} transactions",
+      "kindDuplicate": "Même débit en double",
+      "kindCombine": "Regrouper en une seule",
+      "kindDuplicateHint": "Garder une ligne et masquer les autres. Les totaux compteront ce débit une seule fois.",
+      "kindCombineHint": "Masquer les lignes sélectionnées et afficher une seule transaction pour leur total.",
+      "amountMismatch": "Les montants diffèrent. Vérifiez qu'il s'agit bien du même débit.",
+      "keepLabel": "Ligne à garder",
+      "name": "Nom",
+      "date": "Date",
+      "total": "Total",
+      "undoHint": "Vous pourrez annuler depuis les détails de la transaction.",
+      "failed": "Impossible de fusionner ces transactions.",
+      "cancel": "Annuler",
+      "submit": "Fusionner"
+    }
   },
   "routeError": {
     "titles": {
@@ -271,6 +296,7 @@
       "details": "Voir les détails",
       "reopen": "Rouvrir",
       "reopenNow": "Réactiver maintenant",
+      "reviewDuplicate": "Vérifier le doublon",
       "acceptQuest": "Accepter le défi",
       "viewQuest": "Voir le défi",
       "declineQuest": "Pas maintenant",
@@ -366,6 +392,10 @@
       "largeTransaction": {
         "title": "Achat important chez {{merchant}}",
         "description": "{{amount}} le {{date}}."
+      },
+      "possibleDuplicate": {
+        "title": "{{name}} est-il enregistré deux fois ?",
+        "description": "Deux transactions de {{amount}} vers le {{date}} semblent être le même débit. Fusionnez-les pour que les totaux ne le comptent qu’une fois."
       }
     },
     "filters": {
@@ -442,7 +472,11 @@
     "addTag": "Ajouter un tag...",
     "tagHint": "Appuyez sur Entrée pour ajouter un tag",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "mergedCombine": "Regroupée à partir de {{count}} transactions",
+    "mergedDuplicate": "Doublons masqués : {{count}}",
+    "unmerge": "Annuler la fusion",
+    "unmergeFailed": "Impossible d'annuler la fusion."
   },
   "onboarding": {
     "gettingStarted": "Premiers pas",

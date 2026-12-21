@@ -87,7 +87,7 @@ const selection = `
     AND (COALESCE(cd.category_type, t.category_type, 'expense') <> 'income' OR COALESCE(cd.is_counted_as_income, 1) = 1)
     AND COALESCE(cd.name, '') <> 'החזר קרן' AND COALESCE(cd.name_en, '') <> 'Capital Returns'
     AND NOT ${getCreditCardRepaymentCategoryCondition('cd')}
-    AND NOT EXISTS (SELECT 1 FROM transaction_pairing_exclusions tpe
+    AND NOT EXISTS (SELECT 1 FROM excluded_transactions tpe
       WHERE tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor)
 `;
 

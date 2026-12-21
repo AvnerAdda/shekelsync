@@ -628,7 +628,7 @@ async function getSpendingCategoryBreakdown(params = {}) {
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN spending_category_mappings scm ON cd.id = scm.category_definition_id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -650,7 +650,7 @@ async function getSpendingCategoryBreakdown(params = {}) {
         COALESCE(SUM(ABS(t.price)), 0) as total_amount
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -888,7 +888,7 @@ async function getSpendingCategoryTransactions(params = {}) {
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN spending_category_mappings scm ON cd.id = scm.category_definition_id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
        AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -907,7 +907,7 @@ async function getSpendingCategoryTransactions(params = {}) {
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN spending_category_mappings scm ON cd.id = scm.category_definition_id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
        AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2

@@ -1551,11 +1551,52 @@ const TABLE_DEFINITIONS = [
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE (connection_id, policy_id)
     );`,
+  // Manual transaction merges (migration v17); keep in sync with
+  // app/lib/transaction-merge-schema.js.
+  `CREATE TABLE IF NOT EXISTS transaction_merges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL CHECK (kind IN ('duplicate', 'combine')),
+      representative_identifier TEXT NOT NULL,
+      representative_vendor TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (representative_identifier, representative_vendor)
+        REFERENCES transactions(identifier, vendor)
+        ON DELETE CASCADE
+    );`,
+  `CREATE TABLE IF NOT EXISTS transaction_merge_members (
+      merge_id INTEGER NOT NULL REFERENCES transaction_merges(id) ON DELETE CASCADE,
+      transaction_identifier TEXT NOT NULL,
+      transaction_vendor TEXT NOT NULL,
+      PRIMARY KEY (transaction_identifier, transaction_vendor),
+      FOREIGN KEY (transaction_identifier, transaction_vendor)
+        REFERENCES transactions(identifier, vendor)
+        ON DELETE CASCADE
+    );`,
+  `CREATE VIEW IF NOT EXISTS excluded_transactions AS
+    SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions
+    UNION
+    SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;`,
+  `CREATE TRIGGER IF NOT EXISTS trg_financial_truth_merge_members_insert
+    AFTER INSERT ON transaction_merge_members
+    BEGIN
+      UPDATE financial_truth_state
+      SET materialized_transaction_signature = NULL, updated_at = datetime('now')
+      WHERE id = 1;
+    END;`,
+  `CREATE TRIGGER IF NOT EXISTS trg_financial_truth_merge_members_delete
+    AFTER DELETE ON transaction_merge_members
+    BEGIN
+      UPDATE financial_truth_state
+      SET materialized_transaction_signature = NULL, updated_at = datetime('now')
+      WHERE id = 1;
+    END;`,
 ];
 
 const INDEX_STATEMENTS = [
   'CREATE INDEX IF NOT EXISTS idx_payroll_contribution_plans_account ON payroll_contribution_plans (account_id);',
   'CREATE INDEX IF NOT EXISTS idx_pension_policy_links_account ON pension_policy_links (account_id);',
+  'CREATE INDEX IF NOT EXISTS idx_transaction_merge_members_merge ON transaction_merge_members (merge_id);',
+  'CREATE INDEX IF NOT EXISTS idx_transaction_merges_representative ON transaction_merges (representative_identifier, representative_vendor);',
   'CREATE INDEX IF NOT EXISTS idx_real_estate_property_costs_account ON real_estate_property_costs (account_id, cost_date);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_loans_account ON mortgage_loans (account_id);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_tracks_loan ON mortgage_tracks (loan_id, sort_order);',

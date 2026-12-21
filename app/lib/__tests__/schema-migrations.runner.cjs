@@ -685,6 +685,60 @@ const scenarios = {
       }
     }),
 
+  'transaction-merges-v17-schema-parity': () =>
+    withDatabase((_db, _dbPath, tempDir) => {
+      const { initializeSqliteDatabase } = require('../../../scripts/init_sqlite_db.js');
+      const MERGE_OBJECTS = [
+        'transaction_merges',
+        'transaction_merge_members',
+        'excluded_transactions',
+        'idx_transaction_merge_members_merge',
+        'idx_transaction_merges_representative',
+        'trg_financial_truth_merge_members_insert',
+        'trg_financial_truth_merge_members_delete',
+      ];
+      const describeObjects = (handle) => handle.prepare(
+        `SELECT type, name, sql FROM sqlite_master WHERE name IN (${MERGE_OBJECTS.map(() => '?').join(', ')}) ORDER BY name`,
+      ).all(...MERGE_OBJECTS).map((row) => ({ ...row, sql: String(row.sql).replace(/\s+/g, ' ').trim() }));
+      const initialize = (filePath) => {
+        const originalLog = console.log;
+        console.log = () => {};
+        try {
+          initializeSqliteDatabase({ output: filePath, force: true, databaseCtor: Database });
+        } finally {
+          console.log = originalLog;
+        }
+        return new Database(filePath);
+      };
+
+      const fresh = initialize(path.join(tempDir, 'fresh.sqlite'));
+      const upgradedPath = path.join(tempDir, 'upgraded.sqlite');
+      const upgraded = initialize(upgradedPath);
+      try {
+        const expected = describeObjects(fresh);
+        assert.equal(expected.length, MERGE_OBJECTS.length);
+
+        // A v16 database has none of the merge objects until migration v17 runs.
+        upgraded.exec(`
+          DROP TRIGGER trg_financial_truth_merge_members_insert;
+          DROP TRIGGER trg_financial_truth_merge_members_delete;
+          DROP VIEW excluded_transactions;
+          DROP TABLE transaction_merge_members;
+          DROP TABLE transaction_merges;
+          PRAGMA user_version = 16;
+        `);
+        assert.equal(describeObjects(upgraded).length, 0);
+        runSchemaMigrations(upgraded, { dbPath: upgradedPath, logger: { log: () => {} } });
+        assert.equal(getSchemaVersion(upgraded), CURRENT_SCHEMA_VERSION);
+        assert.deepEqual(describeObjects(upgraded), expected);
+        MIGRATIONS.find((migration) => migration.version === 17).up(upgraded); // idempotent
+        assert.deepEqual(describeObjects(upgraded), expected);
+      } finally {
+        fresh.close();
+        upgraded.close();
+      }
+    }),
+
   'payroll-v14-schema-parity': () =>
     withDatabase((db, dbPath, tempDir) => {
       const { PAYROLL_TABLES, PAYROLL_TABLE_STATEMENTS, PAYROLL_INDEX_STATEMENTS } =

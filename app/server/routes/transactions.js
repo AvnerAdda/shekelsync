@@ -1,6 +1,7 @@
 const transactionsMetrics = require('../services/transactions/metrics.js');
 const transactionsList = require('../services/transactions/list.js');
 const transactionsAdminService = require('../services/transactions/admin.js');
+const transactionMerges = require('../services/transactions/merges.js');
 
 const UPDATABLE_FIELDS = [
   'price',
@@ -180,6 +181,36 @@ async function getAllTags(_req, res) {
   }
 }
 
+async function createTransactionMerge(req, res) {
+  try {
+    const result = await transactionMerges.createMerge(req.body || {});
+    res.status(201).json(result);
+  } catch (error) {
+    console.error('Transaction merge error:', error);
+    sendError(res, error, 'Failed to merge transactions');
+  }
+}
+
+async function deleteTransactionMerge(req, res) {
+  try {
+    const result = await transactionMerges.deleteMerge(req.params?.mergeId);
+    res.json(result);
+  } catch (error) {
+    console.error('Transaction unmerge error:', error);
+    sendError(res, error, 'Failed to unmerge transactions');
+  }
+}
+
+async function getTransactionMerge(req, res) {
+  try {
+    const result = await transactionMerges.getMergeForTransaction(req.params?.id);
+    res.json(result);
+  } catch (error) {
+    console.error('Get transaction merge error:', error);
+    sendError(res, error, 'Failed to fetch transaction merge');
+  }
+}
+
 module.exports = {
   getAvailableMonths,
   getBoxPanelData,
@@ -194,4 +225,7 @@ module.exports = {
   updateTransaction,
   deleteTransaction,
   getAllTags,
+  createTransactionMerge,
+  deleteTransactionMerge,
+  getTransactionMerge,
 };

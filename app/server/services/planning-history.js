@@ -11,7 +11,7 @@ async function recentSpendingEstimate(database, today, horizon, forecastDays = [
     WHERE t.date >= $1 AND t.date < $2 AND t.status = 'completed'
       AND COALESCE(cd.category_type, t.category_type, CASE WHEN t.price < 0 THEN 'expense' END) IN ('income', 'expense')
       AND NOT ${getCreditCardRepaymentCategoryCondition('cd')}
-      AND NOT EXISTS (SELECT 1 FROM transaction_pairing_exclusions excluded
+      AND NOT EXISTS (SELECT 1 FROM excluded_transactions excluded
         WHERE excluded.transaction_identifier = t.identifier AND excluded.transaction_vendor = t.vendor)
     ORDER BY t.date`, [start, math.shiftDays(today, 1)]);
   const rows = result.rows.filter((row) => math.validDate(row.date) && Number.isFinite(Number(row.price)));
