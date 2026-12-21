@@ -131,8 +131,8 @@ npm --prefix renderer install
 ```
 
 Type checking uses TypeScript 7 through the `@typescript/native` npm alias.
-The `typescript` alias points to `@typescript/typescript6` so ESLint and
-`ts-node` can still access the compiler API, following the
+The `typescript` alias points to `@typescript/typescript6` so ESLint can
+still access the compiler API, following the
 [TypeScript migration guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0).
 
 ESLint 10 uses `@eslint/compat` for the React and JSX accessibility plugins.

@@ -22,7 +22,6 @@ export default defineProject({
       '@mui/material': path.resolve(__dirname, 'node_modules/@mui/material'),
       '@mui/icons-material': path.resolve(__dirname, 'node_modules/@mui/icons-material'),
       '@mui/x-date-pickers': path.resolve(__dirname, 'node_modules/@mui/x-date-pickers'),
-      '@mui/styled-engine-sc': path.resolve(__dirname, 'node_modules/@mui/styled-engine-sc'),
       '@mui/system': path.resolve(__dirname, 'node_modules/@mui/system'),
       '@emotion/react': path.resolve(__dirname, 'node_modules/@emotion/react'),
       '@emotion/styled': path.resolve(__dirname, 'node_modules/@emotion/styled'),
