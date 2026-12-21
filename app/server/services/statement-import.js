@@ -386,7 +386,7 @@ function toScraperTransaction(row, target, occurrence) {
 
   return {
     // A stable identifier makes re-importing the same file a no-op.
-    identifier: `stmt-${crypto.createHash('sha1').update(fingerprint).digest('hex')}`,
+    identifier: `stmt-${crypto.createHash('sha256').update(fingerprint).digest('hex')}`,
     type: installment ? 'installments' : 'normal',
     date: israelMidnightIso(row.date),
     processedDate: israelMidnightIso(row.processedDate || row.date),
