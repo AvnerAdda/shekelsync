@@ -1379,6 +1379,13 @@ const TABLE_DEFINITIONS = [
       SET materialized_transaction_signature = NULL, updated_at = datetime('now')
       WHERE id = 1;
     END;`,
+  // Before/after comparison: first successful sync and needed-spending overrides (migration v15).
+  `CREATE TABLE IF NOT EXISTS before_after_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      first_sync_at TEXT,
+      category_overrides TEXT,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );`,
   `CREATE TABLE IF NOT EXISTS presentation_dismissals (
       source_key TEXT PRIMARY KEY,
       source_type TEXT NOT NULL,
@@ -1523,10 +1530,80 @@ const TABLE_DEFINITIONS = [
       opened_date TEXT,
       UNIQUE (employment_id, kind)
     );`,
+  `CREATE TABLE IF NOT EXISTS pension_connections (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      provider TEXT NOT NULL CHECK (provider IN ('haphoenix', 'migdal')),
+      nickname TEXT,
+      id_number TEXT NOT NULL,
+      long_term_token TEXT,
+      verified_at TEXT,
+      last_sync_at TEXT,
+      last_sync_status TEXT CHECK (last_sync_status IS NULL OR last_sync_status IN ('success', 'failed', 'verification_required')),
+      last_sync_error TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );`,
+  `CREATE TABLE IF NOT EXISTS pension_policy_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      connection_id INTEGER NOT NULL REFERENCES pension_connections(id) ON DELETE CASCADE,
+      policy_id TEXT NOT NULL,
+      account_id INTEGER REFERENCES investment_accounts(id) ON DELETE SET NULL,
+      product_type TEXT,
+      fund_name TEXT,
+      last_balance REAL,
+      last_balance_date TEXT,
+      last_synced_at TEXT,
+      details_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (connection_id, policy_id)
+    );`,
+  // Manual transaction merges (migration v17); keep in sync with
+  // app/lib/transaction-merge-schema.js.
+  `CREATE TABLE IF NOT EXISTS transaction_merges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL CHECK (kind IN ('duplicate', 'combine')),
+      representative_identifier TEXT NOT NULL,
+      representative_vendor TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (representative_identifier, representative_vendor)
+        REFERENCES transactions(identifier, vendor)
+        ON DELETE CASCADE
+    );`,
+  `CREATE TABLE IF NOT EXISTS transaction_merge_members (
+      merge_id INTEGER NOT NULL REFERENCES transaction_merges(id) ON DELETE CASCADE,
+      transaction_identifier TEXT NOT NULL,
+      transaction_vendor TEXT NOT NULL,
+      PRIMARY KEY (transaction_identifier, transaction_vendor),
+      FOREIGN KEY (transaction_identifier, transaction_vendor)
+        REFERENCES transactions(identifier, vendor)
+        ON DELETE CASCADE
+    );`,
+  `CREATE VIEW IF NOT EXISTS excluded_transactions AS
+    SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions
+    UNION
+    SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;`,
+  `CREATE TRIGGER IF NOT EXISTS trg_financial_truth_merge_members_insert
+    AFTER INSERT ON transaction_merge_members
+    BEGIN
+      UPDATE financial_truth_state
+      SET materialized_transaction_signature = NULL, updated_at = datetime('now')
+      WHERE id = 1;
+    END;`,
+  `CREATE TRIGGER IF NOT EXISTS trg_financial_truth_merge_members_delete
+    AFTER DELETE ON transaction_merge_members
+    BEGIN
+      UPDATE financial_truth_state
+      SET materialized_transaction_signature = NULL, updated_at = datetime('now')
+      WHERE id = 1;
+    END;`,
 ];
 
 const INDEX_STATEMENTS = [
   'CREATE INDEX IF NOT EXISTS idx_payroll_contribution_plans_account ON payroll_contribution_plans (account_id);',
+  'CREATE INDEX IF NOT EXISTS idx_pension_policy_links_account ON pension_policy_links (account_id);',
+  'CREATE INDEX IF NOT EXISTS idx_transaction_merge_members_merge ON transaction_merge_members (merge_id);',
+  'CREATE INDEX IF NOT EXISTS idx_transaction_merges_representative ON transaction_merges (representative_identifier, representative_vendor);',
   'CREATE INDEX IF NOT EXISTS idx_real_estate_property_costs_account ON real_estate_property_costs (account_id, cost_date);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_loans_account ON mortgage_loans (account_id);',
   'CREATE INDEX IF NOT EXISTS idx_mortgage_tracks_loan ON mortgage_tracks (loan_id, sort_order);',
@@ -1839,7 +1916,7 @@ const FINANCIAL_INSTITUTIONS = [
   { code: 'beyahadBishvilha', type: 'bank', nameHe: 'בנק ביחד בשבילך', nameEn: 'Beyahad Bishvilha Bank', category: 'banking', scrapable: 1, scraperCompanyId: 'beyahadBishvilha', credentialFields: '["id","password"]', displayOrder: 110 },
   { code: 'behatsdaa', type: 'bank', nameHe: 'בנק בהצדעה', nameEn: 'Behatsdaa Bank', category: 'banking', scrapable: 1, scraperCompanyId: 'behatsdaa', credentialFields: '["id","password"]', displayOrder: 120 },
   { code: 'pagi', type: 'bank', nameHe: 'בנק פאגי', nameEn: 'Pagi Bank', category: 'banking', scrapable: 1, scraperCompanyId: 'pagi', credentialFields: '["username","password"]', displayOrder: 130 },
-  { code: 'oneZero', type: 'bank', nameHe: 'וואן זירו', nameEn: 'One Zero Bank', category: 'banking', scrapable: 1, scraperCompanyId: 'oneZero', credentialFields: '["email","password","otpCode","otpToken"]', displayOrder: 140 },
+  { code: 'oneZero', type: 'bank', nameHe: 'וואן זירו', nameEn: 'One Zero Bank', category: 'banking', scrapable: 1, scraperCompanyId: 'oneZero', credentialFields: '["email","password"]', displayOrder: 140 },
 
   // ========== CREDIT CARDS ==========
   { code: 'visaCal', type: 'credit_card', nameHe: 'ויזה כאל', nameEn: 'Visa Cal', category: 'banking', scrapable: 1, scraperCompanyId: 'visaCal', credentialFields: '["username","password"]', displayOrder: 200 },

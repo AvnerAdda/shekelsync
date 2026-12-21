@@ -42,6 +42,11 @@ describe('getProtectedAction', () => {
     ['PATCH', '/api/credentials', 'credentials'],
     ['DELETE', '/api/credentials/12', 'credentials'],
     ['POST', '/api/x/../credentials', 'credentials'],
+    ['POST', '/api/credentials/12/one-zero/verification/confirm', 'credentials'],
+    ['POST', '/api/pension/connections', 'credentials'],
+    ['DELETE', '/api/pension/connections/3', 'credentials'],
+    ['POST', '/api/pension/connections/3/verification/confirm', 'credentials'],
+    ['POST', '/api/pension/connections/3/sync', 'sync'],
   ])('%s %s requires re-authentication (%s)', (method, endpoint, expected) => {
     expect(getProtectedAction(method, endpoint)).toBe(expected);
   });
@@ -53,6 +58,10 @@ describe('getProtectedAction', () => {
     ['POST', '/api/scrape/test'],
     ['GET', '/api/scrape'],
     ['POST', '/api/credentials/12/extra'],
+    // Sending the SMS stores nothing; only the confirm step saves the token.
+    ['POST', '/api/credentials/12/one-zero/verification'],
+    ['POST', '/api/pension/connections/3/verification'],
+    ['GET', '/api/pension/connections'],
   ])('%s %s is not protected', (method, endpoint) => {
     expect(getProtectedAction(method, endpoint)).toBeNull();
   });

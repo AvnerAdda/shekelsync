@@ -66,7 +66,7 @@ function buildPriceFilter(type) {
 }
 
 const PAIRING_EXCLUSION = `
-  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
     ON t.identifier = tpe.transaction_identifier
     AND t.vendor = tpe.transaction_vendor
 `;

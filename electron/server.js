@@ -113,6 +113,7 @@ async function setupAPIServer(mainWindow, options = {}) {
   app.get('/api/transactions/recent', transactionHandlers.getRecentTransactions);
   app.get('/api/transactions/search', transactionHandlers.searchTransactions);
   app.get('/api/transactions/tags', transactionHandlers.getAllTags);
+  app.get('/api/transactions/:id/merge', transactionHandlers.getTransactionMerge);
   app.get('/api/transactions/:id', transactionHandlers.getTransaction);
 
   // Account management routes (shared router)
@@ -222,6 +223,8 @@ async function setupAPIServer(mainWindow, options = {}) {
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'financial-truth.js')).createFinancialTruthRouter()),
   );
 
+  app.post('/api/transactions/merges', (req, res) => transactionHandlers.createTransactionMerge(req, res));
+  app.delete('/api/transactions/merges/:mergeId', (req, res) => transactionHandlers.deleteTransactionMerge(req, res));
   app.put('/api/transactions/:id', (req, res) => transactionHandlers.updateTransaction(req, res));
   app.put('/api/transactions', (req, res) => transactionHandlers.updateTransaction(req, res));
   app.delete('/api/transactions/:id', (req, res) => transactionHandlers.deleteTransaction(req, res));
@@ -260,7 +263,19 @@ async function setupAPIServer(mainWindow, options = {}) {
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'data-export.js')).createDataExportRouter()),
   );
 
-  // Guide tips (post-onboarding checklist) – lazy load
+  // Statement file import (fallback when a scraper breaks) – lazy load
+  app.use(
+    '/api/statement-import',
+    lazyRouter(() => require(resolveAppPath('server', 'routes', 'statement-import.js')).createStatementImportRouter()),
+  );
+
+  // Pension / keren hishtalmut / gemel provider sync – lazy load
+  app.use(
+    '/api/pension',
+    lazyRouter(() => require(resolveAppPath('server', 'routes', 'pension.js')).createPensionRouter()),
+  );
+
+    // Guide tips (post-onboarding checklist) – lazy load
   app.use(
     '/api/guide-tips',
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'guide-tips.js')).createGuideTipsRouter()),

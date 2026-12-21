@@ -401,7 +401,7 @@ async function getDashboardAnalytics(query = {}) {
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN category_definitions parent_cd ON parent_cd.id = cd.parent_id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -422,7 +422,7 @@ async function getDashboardAnalytics(query = {}) {
         END) as paired_card_repayments
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -471,7 +471,7 @@ async function getDashboardAnalytics(query = {}) {
         FROM transactions t
         JOIN category_definitions cd_child ON t.category_definition_id = cd_child.id
         JOIN category_definitions cd_parent ON cd_child.parent_id = cd_parent.id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date <= $2
@@ -502,7 +502,7 @@ async function getDashboardAnalytics(query = {}) {
           GROUP BY vendor
         ) vc ON t.vendor = vc.vendor
         LEFT JOIN institution_nodes fi ON vc.institution_id = fi.id AND fi.node_type = 'institution'
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date <= $2
@@ -527,7 +527,7 @@ async function getDashboardAnalytics(query = {}) {
           END) as expenses
         FROM transactions t
         LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date <= $2
@@ -618,7 +618,7 @@ async function getDashboardAnalytics(query = {}) {
         FROM transactions t
         LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
         LEFT JOIN category_definitions parent_cd ON parent_cd.id = cd.parent_id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date <= $2
@@ -641,7 +641,7 @@ async function getDashboardAnalytics(query = {}) {
           END) as pending_count
         FROM transactions t
         LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date <= $2

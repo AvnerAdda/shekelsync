@@ -33,7 +33,7 @@ async function getTimeValueAnalytics(params = {}) {
       SUM(t.price) as total_income,
       COUNT(DISTINCT strftime('%Y-%m', t.date)) as months
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
@@ -59,7 +59,7 @@ async function getTimeValueAnalytics(params = {}) {
     `SELECT
       SUM(ABS(t.price)) as total_expenses
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
@@ -80,7 +80,7 @@ async function getTimeValueAnalytics(params = {}) {
       COALESCE(cd.name, parent_cd.name, 'Uncategorized') as category,
       SUM(ABS(t.price)) as amount
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
@@ -109,7 +109,7 @@ async function getTimeValueAnalytics(params = {}) {
       t.name,
       ABS(t.price) as amount
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id

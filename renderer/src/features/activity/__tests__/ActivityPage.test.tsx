@@ -1,9 +1,10 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ActivityPage from '../pages/ActivityPage';
 
 const get = vi.fn();
+const post = vi.fn();
 const onboarding = vi.hoisted(() => ({
   status: null as any,
   getPageAccessStatus: vi.fn(),
@@ -12,6 +13,7 @@ const onboarding = vi.hoisted(() => ({
 vi.mock('@renderer/lib/api-client', () => ({
   apiClient: {
     get: (...args: unknown[]) => get(...args),
+    post: (...args: unknown[]) => post(...args),
   },
 }));
 
@@ -76,6 +78,7 @@ describe('ActivityPage', () => {
   beforeEach(() => {
     get.mockReset();
     get.mockResolvedValue(response);
+    post.mockReset();
     onboarding.status = {
       isComplete: true,
       completedSteps: {
@@ -205,6 +208,78 @@ describe('ActivityPage', () => {
 
     expect(screen.getByText('Newest coffee result')).toBeInTheDocument();
     expect(screen.queryByText('Salary')).not.toBeInTheDocument();
+  });
+
+  it('merges two selected rows as a duplicate, keeping the chosen row', async () => {
+    get.mockResolvedValue({
+      ok: true,
+      data: {
+        transactions: [
+          { identifier: 'synced-1', vendor: 'example-card', name: 'Dentist', category_type: 'expense', price: -250, date: '2026-08-30T21:00:00.000Z', status: 'completed' },
+          { identifier: 'manual-1', vendor: 'manual_expense', name: 'Dentist visit', category_type: 'expense', price: -250, date: '2026-08-31T08:00:00.000Z', status: 'completed' },
+          { identifier: 'pending-1', vendor: 'example-card', name: 'Bakery', category_type: 'expense', price: -30, date: '2026-08-31T09:00:00.000Z', status: 'pending' },
+          { identifier: 'kept-1', vendor: 'example-card', name: 'Sofa', category_type: 'expense', price: -900, date: '2026-08-29T09:00:00.000Z', status: 'completed', merge_id: 4 },
+        ],
+      },
+    });
+    post.mockResolvedValue({ ok: true, data: { id: 9 } });
+    const refresh = vi.fn();
+    window.addEventListener('dataRefresh', refresh);
+
+    render(<ActivityPage />);
+    expect(await screen.findByText('Dentist')).toBeInTheDocument();
+    expect(screen.getByText('Merged')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    const rowCheckbox = (name: string) => within(screen.getByText(name).closest('li') as HTMLElement).getByRole('checkbox');
+    expect(rowCheckbox('Bakery')).toBeDisabled();
+    expect(rowCheckbox('Sofa')).toBeDisabled();
+    expect(rowCheckbox('Dentist')).toBeEnabled();
+    const mergeButton = screen.getByRole('button', { name: 'Merge…' });
+    expect(mergeButton).toBeDisabled();
+
+    fireEvent.click(screen.getByText('Dentist visit'));
+    fireEvent.click(screen.getByText('Dentist'));
+    expect(mergeButton).toBeEnabled();
+    fireEvent.click(mergeButton);
+
+    expect(await screen.findByText('Merge {{count}} transactions')).toBeInTheDocument();
+    // Radios follow selection order: the manual entry first, the synced row second.
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('radio')[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(post).toHaveBeenCalledWith('/api/transactions/merges', {
+      kind: 'duplicate',
+      members: [
+        { identifier: 'manual-1', vendor: 'manual_expense' },
+        { identifier: 'synced-1', vendor: 'example-card' },
+      ],
+      keep: expect.objectContaining({ identifier: 'synced-1', vendor: 'example-card' }),
+    });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    window.removeEventListener('dataRefresh', refresh);
+  });
+
+  it('refuses to merge income with expenses', async () => {
+    get.mockResolvedValue({
+      ok: true,
+      data: {
+        transactions: [
+          { identifier: 'refund-1', vendor: 'example-card', name: 'Refund', category_type: 'income', price: 80, date: '2026-08-30T21:00:00.000Z', status: 'completed' },
+          { identifier: 'buy-1', vendor: 'example-card', name: 'Shoes', category_type: 'expense', price: -80, date: '2026-08-29T21:00:00.000Z', status: 'completed' },
+        ],
+      },
+    });
+
+    render(<ActivityPage />);
+    expect(await screen.findByText('Shoes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    fireEvent.click(screen.getByText('Refund'));
+    fireEvent.click(screen.getByText('Shoes'));
+
+    expect(screen.getByText('Income and expenses cannot be merged together.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Merge…' })).toBeDisabled();
   });
 
   it('blocks direct navigation before the first account sync', async () => {

@@ -109,7 +109,7 @@ function getAllTransactions(db, sinceDate = null) {
     FROM transactions t
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
     LEFT JOIN category_definitions parent_cd ON cd.parent_id = parent_cd.id
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     WHERE t.status = 'completed'
@@ -138,7 +138,7 @@ function getCurrentMonthTransactions(db, currentMonth) {
       CAST(strftime('%d', t.date) AS INTEGER) as day_of_month
     FROM transactions t
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     WHERE strftime('%Y-%m', t.date) = ?
@@ -2385,7 +2385,7 @@ function loadForecastAccuracyRows(db, days, modelId = null) {
           SUM(CASE WHEN t.category_type = 'income' AND t.price > 0 THEN t.price ELSE 0 END) AS actual_income,
           SUM(CASE WHEN t.category_type = 'expense' THEN -t.price ELSE 0 END) AS actual_expenses
         FROM transactions t
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) excluded
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) excluded
           ON excluded.transaction_identifier = t.identifier AND excluded.transaction_vendor = t.vendor
         WHERE t.status = 'completed'
           AND excluded.transaction_identifier IS NULL
@@ -2764,7 +2764,7 @@ function buildBudgetOutlook(result) {
         SUM(-t.price) AS spent
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.status = 'completed'

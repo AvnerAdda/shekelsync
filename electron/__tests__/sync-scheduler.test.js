@@ -46,6 +46,31 @@ describe('sync-scheduler', () => {
     expect(maybeRunAutoDetectionMock).toHaveBeenCalled();
   });
 
+  it('refreshes stale pension connections after the bank sync without letting them affect it', async () => {
+    const bulkScrapeMock = vi.fn().mockResolvedValue({
+      successCount: 1, failureCount: 0, totalProcessed: 1, totalTransactions: 3, message: 'Bulk sync completed',
+    });
+    const pensionSyncMock = vi.fn().mockRejectedValue(new Error('provider down'));
+    const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), log: vi.fn() };
+
+    const { createSyncScheduler } = await import('../sync-scheduler.js');
+    const scheduler = createSyncScheduler({
+      getSettings: async () => ({ backgroundSync: { enabled: true, intervalHours: 48, runOnStartup: false } }),
+      bulkScrapeImpl: bulkScrapeMock,
+      autoDetectionImpl: vi.fn(),
+      pensionSyncImpl: pensionSyncMock,
+      repairStateProvider: {},
+      logger,
+    });
+
+    const result = await scheduler.runSync('scheduled');
+
+    expect(pensionSyncMock).toHaveBeenCalledWith({ logger });
+    expect(pensionSyncMock.mock.invocationCallOrder[0]).toBeGreaterThan(bulkScrapeMock.mock.invocationCallOrder[0]);
+    expect(result).toMatchObject({ success: true });
+    expect(logger.warn).toHaveBeenCalledWith('[SyncScheduler] Pension sync failed', { error: 'provider down' });
+  });
+
   it('reports scheduled failures to the scheduled result callback', async () => {
     const bulkScrapeMock = vi.fn();
     bulkScrapeMock.mockRejectedValue(new Error('network down'));

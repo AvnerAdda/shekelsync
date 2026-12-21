@@ -1,4 +1,89 @@
 {
+  "beforeAfter": {
+    "title": "Depuis que vous utilisez ShekelSync",
+    "firstSync": "Première synchronisation le {{date}}",
+    "close": "Fermer",
+    "loading": "Chargement de la comparaison",
+    "error": "Impossible de charger la comparaison.",
+    "retry": "Réessayer",
+    "before": "Avant",
+    "after": "Après",
+    "subtitle": "{{before}} comparé à {{after}} ({{months}} mois complets de chaque côté).",
+    "verdict": {
+      "better": "Mieux",
+      "worse": "Moins bien",
+      "unchanged": "Pas de changement net",
+      "insufficient": "Données insuffisantes"
+    },
+    "metrics": {
+      "controllable": {
+        "title": "Dépenses que vous maîtrisez",
+        "caption": "Médiane par mois, sans les dépenses nécessaires",
+        "largeLeftOut": "Gros paiements exclus : {{before}} avant, {{after}} après"
+      },
+      "kept": {
+        "title": "Argent gardé chaque mois",
+        "caption": "Revenus moins toutes les dépenses (médiane). L'argent investi compte comme gardé."
+      },
+      "fees": {
+        "title": "Frais bancaires et de carte",
+        "caption": "Médiane par mois"
+      },
+      "subscriptions": {
+        "title": "Prélèvements récurrents",
+        "caption": "Depuis votre première synchronisation",
+        "stopped": "Arrêtés",
+        "started": "Nouveaux",
+        "net": "{{amount}} par an, arrêtés moins nouveaux"
+      },
+      "shareOfIncome": "{{before}} % → {{after}} % des revenus"
+    },
+    "incomeNote": "Vos revenus ont aussi changé, de {{before}} à {{after}} par mois ({{percent}} %). Gardez-le en tête en lisant les autres chiffres.",
+    "largePayments": {
+      "title": "Gros paiements exclus",
+      "subtitle": "Paiements uniques de {{threshold}} ou plus, comme des meubles, de l'électroménager ou des échéances. Ils sont exclus de « Dépenses que vous maîtrisez » pour qu'un seul achat ne décide pas du résultat.",
+      "unnamed": "Paiement"
+    },
+    "chart": {
+      "title": "Dépenses que vous maîtrisez, mois par mois"
+    },
+    "subscriptions": {
+      "stoppedTitle": "Arrêtés depuis le début",
+      "startedTitle": "Nouveaux depuis le début",
+      "noneStopped": "Aucun prélèvement récurrent arrêté.",
+      "noneStarted": "Aucun nouveau prélèvement récurrent.",
+      "perYear": "{{amount}} / an",
+      "lastCharge": "Dernier prélèvement le {{date}}",
+      "firstCharge": "Premier prélèvement le {{date}}"
+    },
+    "needed": {
+      "title": "Ce qui compte comme nécessaire",
+      "subtitle": "Les dépenses nécessaires sont exclues de « Dépenses que vous maîtrisez ». Cochez une catégorie pour la compter comme nécessaire.",
+      "uncategorized": "Sans catégorie",
+      "changedByYou": "modifié par vous",
+      "monthly": "{{before}} → {{after}} / mois",
+      "reset": "Rétablir les valeurs par défaut",
+      "reason": {
+        "essential": "Essentiel",
+        "stability": "Assurances et dettes",
+        "growth": "Épargne et formation",
+        "none": "Maîtrisable"
+      }
+    },
+    "method": "Méthode : les {{months}} mois complets avant votre première synchronisation sont comparés à vos {{months}} derniers mois complets. Le mois de la première synchronisation est exclu. On utilise des médianes pour qu'un mois inhabituel ne décide pas du résultat, et un changement ne compte que s'il dépasse votre variation habituelle d'un mois à l'autre. Les paiements uniques d'au moins 10 % de vos revenus mensuels habituels sont listés à part. Cela montre ce qui a changé depuis le début, pas la preuve que ShekelSync en est la cause.",
+    "states": {
+      "noSync": "Connectez un compte et lancez une première synchronisation pour démarrer la comparaison.",
+      "waiting": {
+        "title": "Votre comparaison arrive bientôt",
+        "body": "Seuls des mois complets sont comparés. Votre première synchronisation date du {{date}}, la comparaison s'ouvrira donc le {{readyOn}}, après 2 mois complets.",
+        "progress": "{{done}} sur {{total}} mois complets"
+      },
+      "noHistory": {
+        "title": "Pas assez d'historique avant votre première synchronisation",
+        "body": "Vos comptes connectés couvrent moins de 2 mois complets avant le {{date}} : il n'y a pas encore de base de comparaison équitable. Une synchronisation depuis une date de début plus ancienne permettrait cette comparaison."
+      }
+    }
+  },
   "appLock": {
     "title": "ShekelSync est verrouillé",
     "description": {
@@ -93,7 +178,32 @@
     "emptyTitle": "Aucune activité trouvée",
     "emptyDescription": "Essayez une autre recherche ou synchronisez vos comptes.",
     "refresh": "Actualiser l’activité",
-    "unknownDate": "Date indisponible"
+    "unknownDate": "Date indisponible",
+    "select": "Sélectionner",
+    "cancelSelect": "Terminer la sélection",
+    "selectedCount": "{{count}} sélectionnée(s)",
+    "selectRow": "Sélectionner {{name}}",
+    "mergeAction": "Fusionner…",
+    "mergedChip": "Fusionnée",
+    "mixedSigns": "Impossible de fusionner des revenus et des dépenses ensemble.",
+    "notSelectableMerged": "Déjà fusionnée. Annulez d'abord la fusion depuis ses détails.",
+    "notSelectablePending": "Les transactions en attente peuvent être fusionnées une fois comptabilisées.",
+    "merge": {
+      "title": "Fusionner {{count}} transactions",
+      "kindDuplicate": "Même débit en double",
+      "kindCombine": "Regrouper en une seule",
+      "kindDuplicateHint": "Garder une ligne et masquer les autres. Les totaux compteront ce débit une seule fois.",
+      "kindCombineHint": "Masquer les lignes sélectionnées et afficher une seule transaction pour leur total.",
+      "amountMismatch": "Les montants diffèrent. Vérifiez qu'il s'agit bien du même débit.",
+      "keepLabel": "Ligne à garder",
+      "name": "Nom",
+      "date": "Date",
+      "total": "Total",
+      "undoHint": "Vous pourrez annuler depuis les détails de la transaction.",
+      "failed": "Impossible de fusionner ces transactions.",
+      "cancel": "Annuler",
+      "submit": "Fusionner"
+    }
   },
   "routeError": {
     "titles": {
@@ -271,6 +381,7 @@
       "details": "Voir les détails",
       "reopen": "Rouvrir",
       "reopenNow": "Réactiver maintenant",
+      "reviewDuplicate": "Vérifier le doublon",
       "acceptQuest": "Accepter le défi",
       "viewQuest": "Voir le défi",
       "declineQuest": "Pas maintenant",
@@ -366,6 +477,10 @@
       "largeTransaction": {
         "title": "Achat important chez {{merchant}}",
         "description": "{{amount}} le {{date}}."
+      },
+      "possibleDuplicate": {
+        "title": "{{name}} est-il enregistré deux fois ?",
+        "description": "Deux transactions de {{amount}} vers le {{date}} semblent être le même débit. Fusionnez-les pour que les totaux ne le comptent qu’une fois."
       }
     },
     "filters": {
@@ -442,7 +557,11 @@
     "addTag": "Ajouter un tag...",
     "tagHint": "Appuyez sur Entrée pour ajouter un tag",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "mergedCombine": "Regroupée à partir de {{count}} transactions",
+    "mergedDuplicate": "Doublons masqués : {{count}}",
+    "unmerge": "Annuler la fusion",
+    "unmergeFailed": "Impossible d'annuler la fusion."
   },
   "onboarding": {
     "gettingStarted": "Premiers pas",
@@ -4560,6 +4679,7 @@
       }
     },
     "tooltips": {
+      "beforeAfter": "Voir votre avant / après",
       "openMenu": "Ouvrir le menu",
       "lightMode": "Passer en mode clair",
       "darkMode": "Passer en mode sombre",
@@ -4819,6 +4939,190 @@
       "otpCode": "Code OTP",
       "otpToken": "Jeton OTP",
       "identification_code": "Code d'identification"
+    },
+    "oneZeroVerification": {
+      "title": "Vérifier votre téléphone pour One Zero",
+      "intro": "One Zero confirme les nouveaux appareils par SMS. Vous ne le faites qu'une fois ; ensuite, les synchronisations se connectent seules, y compris les automatiques.",
+      "phoneLabel": "Numéro de mobile",
+      "phonePlaceholder": "050-1234567",
+      "phoneHelper": "Le numéro enregistré chez One Zero. Il sert uniquement à envoyer le code et n'est pas conservé.",
+      "codeSentTo": "Saisissez le code envoyé au {{phone}}.",
+      "codeLabel": "Code SMS",
+      "tooltip": "Vérifier le téléphone",
+      "needsVerification": "Téléphone non vérifié",
+      "verifiedNotice": "Téléphone One Zero vérifié.",
+      "pendingNotice": "One Zero ajouté. Vérifiez le téléphone depuis Comptes pour lancer la synchronisation.",
+      "actions": {
+        "sendCode": "Envoyer le code",
+        "sending": "Envoi…",
+        "verify": "Vérifier",
+        "verifying": "Vérification…",
+        "resend": "Envoyer un nouveau code",
+        "later": "Plus tard"
+      },
+      "errors": {
+        "invalid_phone_number": "Saisissez le numéro de mobile enregistré chez One Zero, par exemple 050-1234567.",
+        "sms_send_failed": "One Zero n'a pas envoyé de code. Vérifiez le numéro et réessayez.",
+        "invalid_code": "Saisissez les chiffres du SMS.",
+        "code_rejected": "One Zero a refusé ce code. Tentatives restantes : {{count}}.",
+        "too_many_attempts": "Trop de codes erronés. Envoyez un nouveau code.",
+        "session_expired": "Le code a expiré. Envoyez un nouveau code.",
+        "session_not_found": "Cette demande de code n'est plus active. Envoyez un nouveau code.",
+        "generic": "Une erreur s'est produite. Réessayez."
+      }
+    },
+    "statementImport": {
+      "title": "Importer un relevé",
+      "tooltip": "Importer un fichier de relevé",
+      "importedNotice": "Relevé importé : {{count}} nouvelles opérations.",
+      "pick": {
+        "intro": "Utilisez le fichier de relevé téléchargé sur le site de la banque ou de la carte quand la synchronisation ne fonctionne pas. Les opérations déjà dans ShekelSync sont repérées et ignorées.",
+        "choose": "Choisir un fichier",
+        "formats": "CSV, XLS ou XLSX, 15 Mo maximum. Le fichier est lu uniquement sur cet ordinateur."
+      },
+      "fileErrors": {
+        "too_large": "Le fichier dépasse 15 Mo.",
+        "unreadable": "Ce fichier n'a pas pu être lu. Réenregistrez-le en XLSX ou CSV.",
+        "empty": "Le fichier ne contient aucune ligne."
+      },
+      "serverErrors": {
+        "no_rows": "Aucune opération trouvée dans le fichier.",
+        "too_many_rows": "Le fichier dépasse 5 000 lignes. Découpez-le en périodes plus courtes.",
+        "credential_not_found": "Ce compte n'existe plus.",
+        "unsupported_account": "Les relevés ne peuvent être importés que dans des comptes bancaires et des cartes.",
+        "unknown_account_number": "Choisissez l'un des numéros de ce compte.",
+        "generic": "Une erreur s'est produite. Réessayez."
+      },
+      "map": {
+        "headerNotFound": "Les titres de colonnes sont introuvables. Indiquez leur ligne et choisissez les colonnes.",
+        "sheet": "Feuille",
+        "headerRow": "Ligne des titres",
+        "none": "Absent du fichier",
+        "chargesArePositive": "Les achats apparaissent en montants positifs",
+        "found": "Opérations trouvées : {{count}}. Lignes sans date (totaux, notes) : {{skipped}}."
+      },
+      "roles": {
+        "date": "Date",
+        "description": "Libellé",
+        "amount": "Montant",
+        "debit": "Débit",
+        "credit": "Crédit",
+        "processedDate": "Date de débit",
+        "originalAmount": "Montant d'origine",
+        "originalCurrency": "Devise d'origine",
+        "memo": "Notes"
+      },
+      "table": {
+        "date": "Date",
+        "description": "Libellé",
+        "amount": "Montant",
+        "importAnyway": "Importer quand même",
+        "note": "Remarque"
+      },
+      "review": {
+        "accountNumber": "Compte / carte",
+        "range": "Du {{from}} au {{to}}",
+        "new": "Nouvelles : {{count}}",
+        "duplicates": "Déjà dans ShekelSync : {{count}}",
+        "invalid": "Non importables : {{count}}",
+        "duplicatesHint": "Ces lignes correspondent à une opération du même montant à un jour près. Cochez une ligne seulement s'il s'agit vraiment d'un débit distinct.",
+        "matches": "Correspond à « {{name}} » le {{date}}",
+        "truncated": "{{shown}} lignes affichées sur {{count}}."
+      },
+      "reasons": {
+        "invalid_date": "Date illisible",
+        "date_out_of_range": "Date hors plage",
+        "missing_description": "Pas de libellé",
+        "invalid_amount": "Montant illisible",
+        "zero_amount": "Montant nul"
+      },
+      "done": {
+        "imported": "Opérations importées : {{count}}.",
+        "skipped": "Déjà dans ShekelSync et ignorées : {{count}}.",
+        "merged": "Fusionnées avec une opération existante à l'enregistrement : {{count}}."
+      },
+      "actions": {
+        "close": "Fermer",
+        "cancel": "Annuler",
+        "otherFile": "Autre fichier",
+        "check": "Vérifier avec mes données",
+        "back": "Retour",
+        "import": "Importer {{count}}"
+      }
+    },
+    "pension": {
+      "title": "Caisses de retraite",
+      "subtitle": "Synchronisez automatiquement vos soldes de retraite, keren hishtalmut et kupat gemel.",
+      "connect": "Connecter",
+      "connectTitle": "Connecter une caisse",
+      "provider": "Caisse",
+      "idNumber": "Numéro d'identité",
+      "idNumberHelper": "Le numéro d'identité sous lequel vos fonds sont enregistrés.",
+      "nickname": "Nom (facultatif)",
+      "privacyNote": "Votre numéro d'identité et votre jeton de connexion sont stockés chiffrés sur cet ordinateur. Les soldes viennent du service de l'application de la caisse.",
+      "cancel": "Annuler",
+      "continue": "Continuer",
+      "empty": "Aucune caisse connectée. Phoenix et Migdal sont pris en charge.",
+      "synced": "Fonds mis à jour : {{count}}.",
+      "confirmRemove": "Déconnecter {{provider}} ? Les comptes d'investissement et leur historique sont conservés.",
+      "status": {
+        "needsVerification": "Vérifier le téléphone",
+        "failed": "Échec de la dernière synchronisation",
+        "synced": "Synchronisé le {{date}}",
+        "notSynced": "Pas encore synchronisé"
+      },
+      "actions": {
+        "verify": "Vérifier le téléphone",
+        "sync": "Synchroniser",
+        "remove": "Déconnecter"
+      },
+      "productTypes": {
+        "pension": "Retraite",
+        "hishtalmut": "Keren hishtalmut",
+        "gemel": "Kupat gemel",
+        "gemel_investment": "Gemel d'investissement",
+        "financial_savings": "Police d'épargne",
+        "pizuim": "Fonds d'indemnités",
+        "child_savings": "Épargne enfant",
+        "life_savings": "Assurance cadres"
+      },
+      "errors": {
+        "invalid_id_number": "Saisissez un numéro d'identité valide.",
+        "unknown_provider": "Choisissez une caisse.",
+        "verification_required": "Vérifiez de nouveau votre téléphone pour continuer à synchroniser.",
+        "provider_unavailable": "La caisse est injoignable. Réessayez plus tard.",
+        "provider_changed": "Le service de la caisse a changé. La synchronisation devra peut-être être mise à jour.",
+        "account_blocked": "La caisse a bloqué cette connexion.",
+        "invalid_credentials": "La caisse n'a pas reconnu ces informations.",
+        "generic": "Une erreur s'est produite. Réessayez."
+      },
+      "verify": {
+        "title": "Vérification avec {{provider}}",
+        "intro": "La caisse confirme votre identité par un code SMS. Vous ne le faites qu'une fois ; ensuite, les synchronisations se connectent seules pendant plusieurs mois.",
+        "phoneLabel": "Numéro de mobile",
+        "phoneHelper": "Le numéro enregistré auprès de la caisse. Il sert uniquement à envoyer le code et n'est pas conservé.",
+        "registeredPhone": "Le code est envoyé au numéro de mobile enregistré auprès de la caisse.",
+        "codeLabel": "Code SMS",
+        "actions": {
+          "sendCode": "Envoyer le code",
+          "verify": "Vérifier",
+          "resend": "Envoyer un nouveau code",
+          "later": "Plus tard"
+        },
+        "errors": {
+          "invalid_phone_number": "Saisissez le numéro de mobile enregistré auprès de la caisse.",
+          "invalid_credentials": "La caisse n'a pas reconnu ces informations.",
+          "invalid_code": "Saisissez les chiffres du SMS.",
+          "code_rejected": "Code refusé. Tentatives restantes : {{count}}.",
+          "too_many_attempts": "Trop de codes erronés. Envoyez un nouveau code.",
+          "session_expired": "Le code a expiré. Envoyez un nouveau code.",
+          "session_not_found": "Cette demande de code n'est plus active. Envoyez un nouveau code.",
+          "provider_unavailable": "La caisse est injoignable. Réessayez plus tard.",
+          "provider_changed": "Le service de la caisse a changé. La synchronisation devra peut-être être mise à jour.",
+          "account_blocked": "La caisse a bloqué cette connexion.",
+          "generic": "Une erreur s'est produite. Réessayez."
+        }
+      }
     },
     "credentialsUpdate": {
       "title": "Mettre à jour les identifiants",

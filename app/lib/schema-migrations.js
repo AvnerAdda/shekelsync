@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { applyTransactionMergeSchema } = require('./transaction-merge-schema');
 
 /**
  * Versioned schema migrations, tracked with SQLite's PRAGMA user_version.
@@ -1154,6 +1155,94 @@ const MIGRATIONS = [
       // When the fund was opened (can predate the current employer); a
       // keren hishtalmut becomes withdrawable six years later.
       addColumnIfMissing(db, 'payroll_contribution_plans', 'opened_date', 'TEXT');
+    },
+  },
+  {
+    version: 15,
+    name: 'one-zero-phone-verification-fields',
+    // Rewrites one seeded institution row; no user data or schema changes.
+    mutatesSchema: false,
+    up: (db) => {
+      // One Zero's long-term login token now comes from an in-app SMS
+      // verification, so the add form asks only for email and password
+      // instead of the old otpCode/otpToken fields.
+      if (!tableExists(db, 'institution_nodes')) return;
+      db.prepare(
+        `UPDATE institution_nodes
+            SET credential_fields = '["email","password"]'
+          WHERE vendor_code = 'oneZero'
+            AND credential_fields LIKE '%otp%'`,
+      ).run();
+    },
+  },
+  {
+    version: 16,
+    name: 'pension-provider-connections',
+    up: (db) => {
+      // Pension / keren hishtalmut / gemel providers synced over their mobile
+      // APIs (Phoenix, Migdal). id_number and long_term_token are encrypted by
+      // the service. Each synced policy links to the investment account that
+      // holds its balance history.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS pension_connections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        provider TEXT NOT NULL CHECK (provider IN ('haphoenix', 'migdal')),
+        nickname TEXT,
+        id_number TEXT NOT NULL,
+        long_term_token TEXT,
+        verified_at TEXT,
+        last_sync_at TEXT,
+        last_sync_status TEXT CHECK (last_sync_status IS NULL OR last_sync_status IN ('success', 'failed', 'verification_required')),
+        last_sync_error TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+        CREATE TABLE IF NOT EXISTS pension_policy_links (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        connection_id INTEGER NOT NULL REFERENCES pension_connections(id) ON DELETE CASCADE,
+        policy_id TEXT NOT NULL,
+        account_id INTEGER REFERENCES investment_accounts(id) ON DELETE SET NULL,
+        product_type TEXT,
+        fund_name TEXT,
+        last_balance REAL,
+        last_balance_date TEXT,
+        last_synced_at TEXT,
+        details_json TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (connection_id, policy_id)
+      );
+
+        CREATE INDEX IF NOT EXISTS idx_pension_policy_links_account ON pension_policy_links (account_id);
+      `);
+    },
+  },
+  {
+    version: 17,
+    name: 'transaction-merges',
+    up: (db) => {
+      // Duplicate rows the user merges, or several rows combined into one, are
+      // hidden through excluded_transactions instead of deleted.
+      if (!tableExists(db, 'transactions') || !tableExists(db, 'transaction_pairing_exclusions')) return;
+      applyTransactionMergeSchema(db, { withTriggers: tableExists(db, 'financial_truth_state') });
+    },
+  },
+  {
+    version: 18,
+    name: 'before-after-settings',
+    mutatesSchema: true,
+    up: (db) => {
+      // The first successful sync is saved here because deleting an account also deletes
+      // its scrape_events; category_overrides holds what the user counts as needed spending.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS before_after_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          first_sync_at TEXT,
+          category_overrides TEXT,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+      `);
     },
   },
 ];

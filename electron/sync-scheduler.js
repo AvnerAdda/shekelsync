@@ -4,6 +4,14 @@ const { SCRAPE_RATE_LIMIT_MS } = require(resolveAppPath('utils', 'constants.js')
 
 let bulkScrapeImpl;
 let autoDetectionImpl;
+let pensionSyncImpl;
+
+function getPensionSync() {
+  if (!pensionSyncImpl) {
+    ({ syncStaleConnections: pensionSyncImpl } = require(resolveAppPath('server', 'services', 'pension', 'sync.js')));
+  }
+  return pensionSyncImpl;
+}
 
 function getBulkScrape() {
   if (!bulkScrapeImpl) {
@@ -80,6 +88,7 @@ function createSyncScheduler({
   onScheduledResult,
   bulkScrapeImpl: bulkScrapeOverride,
   autoDetectionImpl: autoDetectionOverride,
+  pensionSyncImpl: pensionSyncOverride,
   logger = console,
 } = {}) {
   let timer = null;
@@ -217,6 +226,14 @@ function createSyncScheduler({
 
       if (totals.successCount > 0) {
         await runAutoDetection({ defaultStatus: 'review' });
+      }
+
+      // Pension balances change monthly; refresh connections not synced this
+      // week. Never let it affect the bank sync result.
+      try {
+        await (pensionSyncOverride || getPensionSync())({ logger });
+      } catch (error) {
+        logger.warn('[SyncScheduler] Pension sync failed', { error: error.message });
       }
 
       if (reason === 'scheduled' && typeof onScheduledResult === 'function') {

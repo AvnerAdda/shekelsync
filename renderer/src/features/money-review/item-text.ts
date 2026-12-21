@@ -198,6 +198,14 @@ export function buildMoneyReviewTextSpec(
       }
       return day ? { key: 'largeTransaction', title: { merchant }, description: { amount: value, date: day } } : null;
     }
+    case 'possible_duplicate': {
+      const name = text(data.name);
+      const value = money(data.amount);
+      const day = date(data.date);
+      return name && value && day
+        ? { key: 'possibleDuplicate', title: { name }, description: { amount: value, date: day } }
+        : null;
+    }
     default:
       return null;
   }

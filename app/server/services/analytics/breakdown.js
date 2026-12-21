@@ -130,7 +130,7 @@ async function getBreakdownAnalytics(query = {}) {
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
       JOIN category_tree ct ON cd.id = ct.category_id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date < $2
@@ -149,7 +149,7 @@ async function getBreakdownAnalytics(query = {}) {
         SUM(${config.amountExpression}) as total_amount
       FROM transactions t
       JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date < $2
@@ -269,7 +269,7 @@ async function getBreakdownAnalytics(query = {}) {
           GROUP BY vendor
         ) vc ON t.vendor = vc.vendor
         LEFT JOIN institution_nodes fi ON vc.institution_id = fi.id AND fi.node_type = 'institution'
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date < $2
@@ -491,7 +491,7 @@ async function getBreakdownAnalytics(query = {}) {
         FROM transactions t
         JOIN category_definitions cd ON t.category_definition_id = cd.id
         JOIN category_tree ct ON cd.id = ct.category_id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date < $2
@@ -652,7 +652,7 @@ async function getBreakdownAnalytics(query = {}) {
           t.processed_date
         FROM transactions t
         JOIN category_definitions cd ON t.category_definition_id = cd.id
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.date >= $1 AND t.date < $2

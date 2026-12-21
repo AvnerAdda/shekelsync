@@ -335,7 +335,7 @@ describe('recurring-analyzer', () => {
 
       expect(databaseMock.query).toHaveBeenCalledTimes(1);
       const [sql] = databaseMock.query.mock.calls[0];
-      expect(String(sql)).toContain('transaction_pairing_exclusions');
+      expect(String(sql)).toContain('excluded_transactions');
       expect(String(sql)).toContain('tpe.transaction_identifier IS NULL');
       expect(patterns).toHaveLength(1);
     });
@@ -354,7 +354,7 @@ describe('recurring-analyzer', () => {
 
       expect(databaseMock.query).toHaveBeenCalledTimes(1);
       const [sql] = databaseMock.query.mock.calls[0];
-      expect(String(sql)).not.toContain('transaction_pairing_exclusions');
+      expect(String(sql)).not.toContain('excluded_transactions');
       expect(String(sql)).not.toContain('tpe.transaction_identifier IS NULL');
       expect(String(sql)).not.toContain('AND (cd.id IS NULL OR NOT');
       expect(patterns).toEqual([]);

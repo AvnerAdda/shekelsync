@@ -23,12 +23,12 @@ async function loadSpendingCategoryBreakdown(params) {
 }
 
 const PAIRING_EXCLUSION_JOIN = `
-  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
     ON t.identifier = tpe.transaction_identifier
     AND t.vendor = tpe.transaction_vendor
 `;
 const PAIRING_EXCLUSION_JOIN_T1 = `
-  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
     ON t1.identifier = tpe.transaction_identifier
     AND t1.vendor = tpe.transaction_vendor
 `;
@@ -420,7 +420,7 @@ async function checkBudgetOverruns(db, templates) {
     LEFT JOIN transactions t ON t.category_definition_id = cd.id
       AND t.date >= date('now', 'localtime', 'start of month')
       AND t.price < 0
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     WHERE cb.is_active = 1 AND cb.period_type = 'monthly' AND cb.budget_limit > 0
