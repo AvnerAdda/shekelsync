@@ -82,7 +82,7 @@ async function getExtendedForecast(params = {}) {
       SUM(CASE WHEN COALESCE(cd.category_type, t.category_type) = 'expense' THEN -t.price ELSE 0 END) as expenses,
       SUM(CASE WHEN COALESCE(cd.category_type, t.category_type) = 'investment' THEN -t.price ELSE 0 END) as investments
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
       ON t.identifier = tpe.transaction_identifier
       AND t.vendor = tpe.transaction_vendor
     LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id

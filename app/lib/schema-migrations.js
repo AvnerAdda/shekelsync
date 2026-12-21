@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { applyTransactionMergeSchema } = require('./transaction-merge-schema');
 
 /**
  * Versioned schema migrations, tracked with SQLite's PRAGMA user_version.
@@ -1215,6 +1216,16 @@ const MIGRATIONS = [
 
         CREATE INDEX IF NOT EXISTS idx_pension_policy_links_account ON pension_policy_links (account_id);
       `);
+    },
+  },
+  {
+    version: 17,
+    name: 'transaction-merges',
+    up: (db) => {
+      // Duplicate rows the user merges, or several rows combined into one, are
+      // hidden through excluded_transactions instead of deleted.
+      if (!tableExists(db, 'transactions') || !tableExists(db, 'transaction_pairing_exclusions')) return;
+      applyTransactionMergeSchema(db, { withTriggers: tableExists(db, 'financial_truth_state') });
     },
   },
 ];

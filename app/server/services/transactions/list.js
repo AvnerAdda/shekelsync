@@ -55,6 +55,19 @@ function normalizeTransactionRow(row) {
  * @param {number} paramIndex - The parameter index for placeholder
  * @returns {{ condition: string, value: string }} The SQL condition and value
  */
+const NOT_MERGED_AWAY_SQL = `NOT EXISTS (
+  SELECT 1 FROM transaction_merge_members merged_away
+  WHERE merged_away.transaction_identifier = t.identifier
+    AND merged_away.transaction_vendor = t.vendor
+)`;
+
+const MERGE_ID_SQL = `(
+  SELECT tm.id FROM transaction_merges tm
+  WHERE tm.representative_identifier = t.identifier
+    AND tm.representative_vendor = t.vendor
+  LIMIT 1
+) AS merge_id`;
+
 function buildSearchCondition(searchTerm, paramIndex) {
   const placeholder = `$${paramIndex}`;
 
@@ -126,11 +139,13 @@ async function listRecentTransactions(params = {}) {
         t.processed_date,
         t.account_number,
         t.type,
-        t.status
+        t.status,
+        ${MERGE_ID_SQL}
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN category_definitions parent ON parent.id = cd.parent_id
       WHERE ${dialect.excludePikadon('t')}
+        AND ${NOT_MERGED_AWAY_SQL}
       ORDER BY t.date DESC, t.processed_date DESC
       LIMIT $1 OFFSET $2
     `,
@@ -228,6 +243,7 @@ async function searchTransactions(params = {}) {
 
   // Always exclude pikadon transactions from search results
   conditions.push(dialect.excludePikadon('t'));
+  conditions.push(NOT_MERGED_AWAY_SQL);
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
@@ -257,7 +273,8 @@ async function searchTransactions(params = {}) {
         parent.name_en AS parent_name_en,
         parent.name_fr AS parent_name_fr,
         inst.display_name_he AS institution_name_he,
-        inst.display_name_en AS institution_name_en
+        inst.display_name_en AS institution_name_en,
+        ${MERGE_ID_SQL}
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN category_definitions parent ON cd.parent_id = parent.id
@@ -300,7 +317,8 @@ async function getTransactionById(id) {
         t.processed_date,
         t.account_number,
         t.type,
-        t.status
+        t.status,
+        ${MERGE_ID_SQL}
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
       LEFT JOIN category_definitions parent ON cd.parent_id = parent.id

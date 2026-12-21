@@ -25,6 +25,8 @@ beforeEach(() => {
       status TEXT DEFAULT 'completed', name TEXT, memo TEXT, category_type TEXT,
       original_currency TEXT DEFAULT 'ILS', charged_currency TEXT DEFAULT 'ILS'
     );
+    CREATE TABLE transaction_merge_members (merge_id INTEGER, transaction_identifier TEXT, transaction_vendor TEXT);
+    CREATE VIEW excluded_transactions AS SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions UNION SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;
     CREATE TABLE transaction_pairing_exclusions (
       transaction_identifier TEXT, transaction_vendor TEXT, pairing_id INTEGER
     );

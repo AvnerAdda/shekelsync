@@ -221,7 +221,7 @@ async function getUnifiedCategoryAnalytics(query = {}) {
     const whereClause = `
       LEFT JOIN vendor_credentials vc ON t.vendor = vc.vendor
       LEFT JOIN institution_nodes fi ON vc.institution_id = fi.id AND fi.node_type = 'institution'
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $${categoryResolution.params.length + 1}

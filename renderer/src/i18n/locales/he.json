@@ -93,7 +93,32 @@
     "emptyTitle": "לא נמצאה פעילות",
     "emptyDescription": "נסו חיפוש אחר או סנכרנו את החשבונות.",
     "refresh": "רענון פעילות",
-    "unknownDate": "התאריך אינו זמין"
+    "unknownDate": "התאריך אינו זמין",
+    "select": "בחירה",
+    "cancelSelect": "סיום בחירה",
+    "selectedCount": "{{count}} נבחרו",
+    "selectRow": "בחירת {{name}}",
+    "mergeAction": "מיזוג…",
+    "mergedChip": "ממוזג",
+    "mixedSigns": "אי אפשר למזג הכנסות והוצאות יחד.",
+    "notSelectableMerged": "העסקה כבר ממוזגת. בטלו את המיזוג קודם בפרטי העסקה.",
+    "notSelectablePending": "אפשר למזג עסקאות ממתינות רק אחרי שייקלטו סופית.",
+    "merge": {
+      "title": "מיזוג {{count}} עסקאות",
+      "kindDuplicate": "אותו חיוב פעמיים",
+      "kindCombine": "איחוד לעסקה אחת",
+      "kindDuplicateHint": "שומרים שורה אחת ומסתירים את השאר. הסכומים יספרו את החיוב פעם אחת.",
+      "kindCombineHint": "מסתירים את השורות שנבחרו ומציגים עסקה אחת בסכום הכולל שלהן.",
+      "amountMismatch": "הסכומים שונים. ודאו שזה באמת אותו חיוב.",
+      "keepLabel": "השורה שנשמרת",
+      "name": "שם",
+      "date": "תאריך",
+      "total": "סה״כ",
+      "undoHint": "אפשר לבטל את המיזוג מפרטי העסקה.",
+      "failed": "לא ניתן היה למזג את העסקאות.",
+      "cancel": "ביטול",
+      "submit": "מיזוג"
+    }
   },
   "routeError": {
     "titles": {
@@ -271,6 +296,7 @@
       "details": "פרטי הסקירה",
       "reopen": "פתיחה מחדש",
       "reopenNow": "החזרה עכשיו",
+      "reviewDuplicate": "בדיקת כפילות",
       "acceptQuest": "קבלת האתגר",
       "viewQuest": "הצגת האתגר",
       "declineQuest": "לא עכשיו",
@@ -366,6 +392,10 @@
       "largeTransaction": {
         "title": "רכישה גדולה ב־{{merchant}}",
         "description": "{{amount}} ב־{{date}}."
+      },
+      "possibleDuplicate": {
+        "title": "האם {{name}} נרשם פעמיים?",
+        "description": "שתי עסקאות של {{amount}} בסביבות {{date}} נראות כמו אותו חיוב. מזגו אותן כדי שהסכומים יספרו אותו פעם אחת."
       }
     },
     "filters": {
@@ -442,7 +472,11 @@
     "addTag": "הוסיפו תגית...",
     "tagHint": "הקישו Enter להוספת תגית",
     "save": "שמירה",
-    "cancel": "ביטול"
+    "cancel": "ביטול",
+    "mergedCombine": "אוחדה מ-{{count}} עסקאות",
+    "mergedDuplicate": "כפילויות מוסתרות: {{count}}",
+    "unmerge": "ביטול מיזוג",
+    "unmergeFailed": "לא ניתן היה לבטל את המיזוג."
   },
   "onboarding": {
     "gettingStarted": "תחילת העבודה",

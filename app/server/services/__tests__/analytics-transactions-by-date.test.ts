@@ -20,6 +20,8 @@ describe('transactions by date or inclusive period', () => {
         id INTEGER PRIMARY KEY, name TEXT, icon TEXT, color TEXT,
         parent_id INTEGER, category_type TEXT
       );
+      CREATE TABLE transaction_merge_members (merge_id INTEGER, transaction_identifier TEXT, transaction_vendor TEXT);
+      CREATE VIEW excluded_transactions AS SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions UNION SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;
       CREATE TABLE transaction_pairing_exclusions (transaction_identifier TEXT, transaction_vendor TEXT);
       INSERT INTO category_definitions VALUES (1, 'Food', NULL, NULL, NULL, 'expense');
       INSERT INTO category_definitions VALUES (2, 'Groceries', 'cart', '#123456', 1, 'expense');

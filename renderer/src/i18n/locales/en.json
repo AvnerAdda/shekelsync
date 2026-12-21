@@ -93,7 +93,32 @@
     "emptyTitle": "No activity found",
     "emptyDescription": "Try a different search or sync your accounts.",
     "refresh": "Refresh activity",
-    "unknownDate": "Date unavailable"
+    "unknownDate": "Date unavailable",
+    "select": "Select",
+    "cancelSelect": "Done selecting",
+    "selectedCount": "{{count}} selected",
+    "selectRow": "Select {{name}}",
+    "mergeAction": "Merge…",
+    "mergedChip": "Merged",
+    "mixedSigns": "Income and expenses cannot be merged together.",
+    "notSelectableMerged": "Already merged. Unmerge it first from its details.",
+    "notSelectablePending": "Pending transactions can be merged once they post.",
+    "merge": {
+      "title": "Merge {{count}} transactions",
+      "kindDuplicate": "Same charge twice",
+      "kindCombine": "Combine into one",
+      "kindDuplicateHint": "Keep one row and hide the others. Totals will count this charge once.",
+      "kindCombineHint": "Hide the selected rows and show a single transaction for their total.",
+      "amountMismatch": "These amounts differ. Make sure they really are the same charge.",
+      "keepLabel": "Row to keep",
+      "name": "Name",
+      "date": "Date",
+      "total": "Total",
+      "undoHint": "You can undo this from the transaction details with Unmerge.",
+      "failed": "These transactions could not be merged.",
+      "cancel": "Cancel",
+      "submit": "Merge"
+    }
   },
   "routeError": {
     "titles": {
@@ -271,6 +296,7 @@
       "details": "Review details",
       "reopen": "Reopen",
       "reopenNow": "Bring back now",
+      "reviewDuplicate": "Review duplicate",
       "acceptQuest": "Accept challenge",
       "viewQuest": "View challenge",
       "declineQuest": "Not now",
@@ -366,6 +392,10 @@
       "largeTransaction": {
         "title": "Large purchase at {{merchant}}",
         "description": "{{amount}} on {{date}}."
+      },
+      "possibleDuplicate": {
+        "title": "Is {{name}} recorded twice?",
+        "description": "Two {{amount}} transactions around {{date}} look like the same charge. Merge them so totals count it once."
       }
     },
     "filters": {
@@ -442,7 +472,11 @@
     "addTag": "Add a tag...",
     "tagHint": "Press Enter to add a tag",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "mergedCombine": "Combined from {{count}} transactions",
+    "mergedDuplicate": "Hidden duplicates: {{count}}",
+    "unmerge": "Unmerge",
+    "unmergeFailed": "These transactions could not be unmerged."
   },
   "onboarding": {
     "gettingStarted": "Getting Started",

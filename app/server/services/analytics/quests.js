@@ -38,7 +38,7 @@ async function getCategoryQuestTransactions(client, categoryDefinitionId, startD
     )
     SELECT t.identifier, t.vendor, ABS(t.price) AS amount
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) excluded
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) excluded
       ON excluded.transaction_identifier = t.identifier AND excluded.transaction_vendor = t.vendor
     WHERE t.category_definition_id IN (SELECT id FROM category_tree)
       AND t.status = 'completed'
@@ -83,7 +83,7 @@ async function getFilteredQuestMetric(client, criteria, startDate, endDate) {
   const result = await client.query(`
     SELECT t.identifier, t.vendor, ABS(t.price) AS amount
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) excluded
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) excluded
       ON excluded.transaction_identifier = t.identifier AND excluded.transaction_vendor = t.vendor
     WHERE t.status = 'completed'
       AND t.date >= $1 AND t.date <= $2
@@ -983,7 +983,7 @@ async function generateQuests(params = {}) {
       const stabilityResult = await client.query(`
         SELECT t.category_definition_id, t.date, t.price
         FROM transactions t
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.status = 'completed'

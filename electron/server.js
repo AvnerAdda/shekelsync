@@ -113,6 +113,7 @@ async function setupAPIServer(mainWindow, options = {}) {
   app.get('/api/transactions/recent', transactionHandlers.getRecentTransactions);
   app.get('/api/transactions/search', transactionHandlers.searchTransactions);
   app.get('/api/transactions/tags', transactionHandlers.getAllTags);
+  app.get('/api/transactions/:id/merge', transactionHandlers.getTransactionMerge);
   app.get('/api/transactions/:id', transactionHandlers.getTransaction);
 
   // Account management routes (shared router)
@@ -222,6 +223,8 @@ async function setupAPIServer(mainWindow, options = {}) {
     lazyRouter(() => require(resolveAppPath('server', 'routes', 'financial-truth.js')).createFinancialTruthRouter()),
   );
 
+  app.post('/api/transactions/merges', (req, res) => transactionHandlers.createTransactionMerge(req, res));
+  app.delete('/api/transactions/merges/:mergeId', (req, res) => transactionHandlers.deleteTransactionMerge(req, res));
   app.put('/api/transactions/:id', (req, res) => transactionHandlers.updateTransaction(req, res));
   app.put('/api/transactions', (req, res) => transactionHandlers.updateTransaction(req, res));
   app.delete('/api/transactions/:id', (req, res) => transactionHandlers.deleteTransaction(req, res));

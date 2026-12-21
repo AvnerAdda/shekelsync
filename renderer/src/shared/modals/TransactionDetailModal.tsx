@@ -13,6 +13,7 @@ import {
   Chip,
   Autocomplete,
   CircularProgress,
+  Alert,
   Divider,
   useTheme,
 } from '@mui/material';
@@ -24,6 +25,7 @@ import ExpenseIcon from '@mui/icons-material/ArrowDownward';
 import InvestmentIcon from '@mui/icons-material/TrendingUp';
 import CalendarIcon from '@mui/icons-material/CalendarToday';
 import CategoryIcon from '@mui/icons-material/Category';
+import CallMergeIcon from '@mui/icons-material/CallMerge';
 import { useTranslation } from 'react-i18next';
 import ModalHeader from './ModalHeader';
 import { apiClient } from '@/lib/api-client';
@@ -44,6 +46,13 @@ export interface TransactionForModal {
   account_number: string | null;
   type: string | null;
   status: string | null;
+  merge_id?: number | null;
+}
+
+interface TransactionMergeDetail {
+  id: number;
+  kind: 'duplicate' | 'combine';
+  members: Array<{ identifier: string; vendor: string; name: string | null; price: number; date: string }>;
 }
 
 interface TransactionDetailModalProps {
@@ -69,6 +78,40 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
   const [allTags, setAllTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [merge, setMerge] = useState<TransactionMergeDetail | null>(null);
+  const [unmerging, setUnmerging] = useState(false);
+  const [unmergeError, setUnmergeError] = useState(false);
+
+  useEffect(() => {
+    setMerge(null);
+    setUnmergeError(false);
+    if (!open || !transaction?.merge_id) return undefined;
+    let cancelled = false;
+    const transactionId = `${transaction.identifier}|${transaction.vendor}`;
+    apiClient
+      .get<{ merge: TransactionMergeDetail | null }>(`/api/transactions/${encodeURIComponent(transactionId)}/merge`)
+      .then((response) => {
+        if (!cancelled && response.ok) setMerge(response.data?.merge ?? null);
+      })
+      .catch((error) => console.error('Failed to load merge details:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, transaction?.identifier, transaction?.vendor, transaction?.merge_id]);
+
+  const handleUnmerge = async () => {
+    if (!merge) return;
+    setUnmerging(true);
+    setUnmergeError(false);
+    const response = await apiClient.delete(`/api/transactions/merges/${merge.id}`);
+    setUnmerging(false);
+    if (!response.ok) {
+      setUnmergeError(true);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('dataRefresh'));
+    onClose();
+  };
 
   // Load transaction data and all tags when modal opens
   useEffect(() => {
@@ -282,6 +325,58 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
               </Box>
             )}
           </Box>
+
+          {merge && (
+            <Box
+              sx={{
+                mb: 3,
+                p: 1.5,
+                borderRadius: 2,
+                border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                <CallMergeIcon sx={{ fontSize: 20, color: 'text.secondary' }} />
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, flex: 1 }}>
+                  {merge.kind === 'combine'
+                    ? t('transactionDetail.mergedCombine', {
+                      defaultValue: 'Combined from {{count}} transactions',
+                      count: merge.members.length,
+                    })
+                    : t('transactionDetail.mergedDuplicate', {
+                      defaultValue: 'Hidden duplicates: {{count}}',
+                      count: merge.members.length,
+                    })}
+                </Typography>
+                <Button
+                  size="small"
+                  onClick={() => void handleUnmerge()}
+                  disabled={unmerging}
+                  startIcon={unmerging ? <CircularProgress size={14} /> : undefined}
+                >
+                  {t('transactionDetail.unmerge', 'Unmerge')}
+                </Button>
+              </Box>
+              {merge.members.map((member) => (
+                <Box
+                  key={`${member.identifier}|${member.vendor}`}
+                  sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.25 }}
+                >
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    {member.name || member.vendor} · {formatDate(member.date)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+                    {member.price > 0 ? '+' : '-'}{formatPrice(member.price)}
+                  </Typography>
+                </Box>
+              ))}
+              {unmergeError && (
+                <Alert severity="error" sx={{ mt: 1 }}>
+                  {t('transactionDetail.unmergeFailed', 'These transactions could not be unmerged.')}
+                </Alert>
+              )}
+            </Box>
+          )}
 
           <Divider sx={{ my: 2 }} />
 

@@ -293,7 +293,7 @@ function materializePatterns(db, { force = false } = {}) {
     SELECT t.identifier, t.vendor, t.date, t.name, t.merchant_name, t.price,
       t.category_type, t.category_definition_id
     FROM transactions t
-    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) excluded
+    LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) excluded
       ON excluded.transaction_identifier = t.identifier AND excluded.transaction_vendor = t.vendor
     WHERE t.status = 'completed'
       AND excluded.transaction_identifier IS NULL

@@ -135,7 +135,7 @@ GUIDELINES:
   - Use tables when comparing multiple items
 
 DATA ACCURACY (SQL RULES):
-- Always exclude paired transactions: join transaction_pairing_exclusions and filter tpe.transaction_identifier IS NULL
+- Always exclude paired and merged-away transactions: LEFT JOIN excluded_transactions tpe and filter tpe.transaction_identifier IS NULL
 - Always exclude pikadon-related transactions: (t.is_pikadon_related IS NULL OR t.is_pikadon_related = 0)
 - For income/expense totals, use category_type (category_definitions or transactions) rather than sign alone
 
@@ -186,7 +186,7 @@ When using tools:
   - השתמש בטבלאות להשוואת פריטים
 
 דיוק נתונים (כללי SQL):
-- תמיד להחריג עסקאות מוצמדות: לצרף transaction_pairing_exclusions ולסנן tpe.transaction_identifier IS NULL
+- תמיד להחריג עסקאות מוצמדות וממוזגות: לצרף LEFT JOIN excluded_transactions tpe ולסנן tpe.transaction_identifier IS NULL
 - תמיד להחריג עסקאות פיקדון: (t.is_pikadon_related IS NULL OR t.is_pikadon_related = 0)
 - לחישובי הכנסה/הוצאה השתמש בקטגוריה (category_type) ולא רק בסימן הסכום
 
@@ -237,7 +237,7 @@ DIRECTIVES:
   - Utilisez des tableaux pour comparer plusieurs éléments
 
 PRÉCISION DES DONNÉES (RÈGLES SQL):
-- Exclure les transactions appariées: joindre transaction_pairing_exclusions et filtrer tpe.transaction_identifier IS NULL
+- Exclure les transactions appariées ou fusionnées: joindre LEFT JOIN excluded_transactions tpe et filtrer tpe.transaction_identifier IS NULL
 - Exclure les transactions liées au pikadon: (t.is_pikadon_related IS NULL OR t.is_pikadon_related = 0)
 - Pour les totaux revenus/dépenses, utilisez category_type (category_definitions ou transactions) plutôt que le signe seul
 

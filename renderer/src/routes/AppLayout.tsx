@@ -1,5 +1,10 @@
 import TransactionDeleteDialog from '@renderer/shared/modals/TransactionDeleteDialog';
 import TransactionCategoryEditor from '@renderer/shared/modals/TransactionCategoryEditor';
+import MergeTransactionsDialog, {
+  OPEN_TRANSACTION_MERGE_EVENT,
+  type MergeCandidate,
+  type OpenTransactionMergeDetail,
+} from '@renderer/features/activity/components/MergeTransactionsDialog';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -211,6 +216,8 @@ interface NavigateToDetail {
   hash?: string;
 }
 
+const EMPTY_MERGE_CANDIDATES: MergeCandidate[] = [];
+
 interface TransactionDetailRequest {
   identifier?: string;
   vendor?: string;
@@ -230,6 +237,11 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ authLoading, sessio
   const { toggleMaskAmounts } = useFinancePrivacy();
   const [currentPage, setCurrentPage] = useState<string>(() => pathToPage(location.pathname));
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mergeRequest, setMergeRequest] = useState<{
+    kind: 'duplicate' | 'combine';
+    transactions: MergeCandidate[];
+  } | null>(null);
+  const [mergeOpen, setMergeOpen] = useState(false);
   const [searchInitialFilters, setSearchInitialFilters] = useState<TransactionSearchFilters | null>(null);
   const [transactionDetailOpen, setTransactionDetailOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionForModal | null>(null);
@@ -458,7 +470,17 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ authLoading, sessio
     globalThis.addEventListener('openTransactionDetail', handleOpenTransactionDetail);
     globalThis.addEventListener('openTransactionSearch', handleOpenTransactionSearch);
 
+    const handleOpenTransactionMerge = (event: Event) => {
+      const detail = (event as CustomEvent<OpenTransactionMergeDetail>).detail || {};
+      const transactions = Array.isArray(detail.transactions) ? detail.transactions : [];
+      if (transactions.length < 2) return;
+      setMergeRequest({ kind: detail.kind === 'combine' ? 'combine' : 'duplicate', transactions });
+      setMergeOpen(true);
+    };
+    globalThis.addEventListener(OPEN_TRANSACTION_MERGE_EVENT, handleOpenTransactionMerge);
+
     return () => {
+      globalThis.removeEventListener(OPEN_TRANSACTION_MERGE_EVENT, handleOpenTransactionMerge);
       globalThis.removeEventListener('navigateTo', handleNavigateTo);
       globalThis.removeEventListener('navigateToAnalysis', handleNavigateToAnalysis);
       globalThis.removeEventListener('openTransactionDetail', handleOpenTransactionDetail);
@@ -550,6 +572,13 @@ const AppLayoutContent: React.FC<AppLayoutContentProps> = ({ authLoading, sessio
 
       <TransactionCategoryEditor />
       <TransactionDeleteDialog />
+      <MergeTransactionsDialog
+        open={mergeOpen}
+        transactions={mergeRequest?.transactions ?? EMPTY_MERGE_CANDIDATES}
+        initialKind={mergeRequest?.kind}
+        onClose={() => setMergeOpen(false)}
+        onMerged={() => setMergeOpen(false)}
+      />
       <TransactionDetailModal
         open={transactionDetailOpen}
         onClose={handleTransactionDetailClose}

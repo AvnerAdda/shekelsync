@@ -4,7 +4,7 @@ const { createTtlCache } = require('../../../lib/server/ttl-cache.js');
 const transactionsByDateCache = createTtlCache({ maxEntries: 60, defaultTtlMs: 30 * 1000 });
 
 const PAIRING_EXCLUSION = `
-  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
     ON t.identifier = tpe.transaction_identifier
     AND t.vendor = tpe.transaction_vendor
 `;
