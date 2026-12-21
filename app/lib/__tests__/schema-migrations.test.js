@@ -36,6 +36,11 @@ describe('schema migrations (PRAGMA user_version)', () => {
     expect(result.status, result.stderr || result.stdout).toBe(0);
     expect(result.stdout).toContain('schema-migrations:payroll-v14-schema-parity:ok');
   });
+  it('creates transaction merge tables, view and triggers identically via migration v17 and fresh install', () => {
+    const result = runScenario('transaction-merges-v17-schema-parity');
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+    expect(result.stdout).toContain('schema-migrations:transaction-merges-v17-schema-parity:ok');
+  });
   it('applies pending migrations in order and stamps user_version', () => {
     const result = runScenario('applies-in-order');
     expect(result.status, result.stderr || result.stdout).toBe(0);

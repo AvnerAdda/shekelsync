@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from '@renderer/lib/api-client';
 import { useNotification } from '@renderer/features/notifications/NotificationContext';
 import { statusAfterPrimaryAction } from '../review-helpers';
+import { OPEN_TRANSACTION_MERGE_EVENT } from '@renderer/features/activity/components/MergeTransactionsDialog';
 import {
   FINANCIAL_TRUTH_CHANGED_EVENT,
   financialTruthChangeAffects,
@@ -208,6 +209,11 @@ export function useMoneyReview({
         return;
       case 'view_vendor':
         window.dispatchEvent(new CustomEvent('openTransactionSearch', { detail: { vendor: params.vendor } }));
+        return;
+      case 'merge_duplicates':
+        window.dispatchEvent(new CustomEvent(OPEN_TRANSACTION_MERGE_EVENT, {
+          detail: { kind: params.kind, transactions: params.transactions },
+        }));
         return;
       case 'create_rule':
         window.dispatchEvent(new CustomEvent('openCategoriesModal', {

@@ -256,7 +256,7 @@ async function loadTransactions({
 
   const repaymentCategoryCondition = getCreditCardRepaymentCategoryCondition('cd');
   const pairingJoin = excludePairingExclusions
-    ? 'LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe ON t.identifier = tpe.transaction_identifier AND t.vendor = tpe.transaction_vendor'
+    ? 'LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe ON t.identifier = tpe.transaction_identifier AND t.vendor = tpe.transaction_vendor'
     : '';
   const pairingWhere = excludePairingExclusions ? 'AND tpe.transaction_identifier IS NULL' : '';
   const repaymentFilter = excludeCreditCardRepayments

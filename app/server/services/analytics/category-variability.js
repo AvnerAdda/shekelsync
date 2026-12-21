@@ -127,7 +127,7 @@ async function analyzeCategoryVariability(params = {}) {
           SUM(ABS(t.price)) as total,
           COUNT(*) as count
         FROM transactions t
-        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+        LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
           ON t.identifier = tpe.transaction_identifier
           AND t.vendor = tpe.transaction_vendor
         WHERE t.category_definition_id = $1

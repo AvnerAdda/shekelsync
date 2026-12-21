@@ -340,7 +340,7 @@ async function extractCashFlow(client, window, now) {
       COUNT(*) AS transaction_count, MIN(t.date) AS earliest_date, MAX(t.date) AS latest_date
     FROM transactions t
     LEFT JOIN category_definitions cd ON cd.id = t.category_definition_id
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor
     WHERE t.date >= $1 AND t.date <= $2 AND t.status = 'completed'
       AND tpe.transaction_identifier IS NULL AND COALESCE(t.is_pikadon_related, 0) = 0
@@ -362,7 +362,7 @@ async function extractCashFlow(client, window, now) {
     FROM transactions t
     LEFT JOIN category_definitions cd ON cd.id = t.category_definition_id
     LEFT JOIN category_definitions parent ON parent.id = cd.parent_id
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor
     WHERE t.date >= $1 AND t.date <= $2 AND t.status = 'completed' AND t.price > 0
       AND (COALESCE(cd.category_type, t.category_type) = 'income'
@@ -384,7 +384,7 @@ async function extractCashFlow(client, window, now) {
     FROM transactions t
     LEFT JOIN category_definitions cd ON cd.id = t.category_definition_id
     LEFT JOIN category_definitions parent ON parent.id = cd.parent_id
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor
     WHERE t.date >= $1 AND t.date <= $2 AND t.status = 'completed' AND t.price < 0
       AND (COALESCE(cd.category_type, t.category_type) = 'expense'
@@ -439,7 +439,7 @@ async function extractCashFlow(client, window, now) {
   if (integer(budgetRows[0]?.count)) facts.push(fact('budget_count', 'Active budgets', integer(budgetRows[0].count), 'count', 'category_budgets'));
   const freshnessRows = await optionalQuery(client, `
     SELECT MAX(t.date) AS latest_date FROM transactions t
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor
     WHERE t.status = 'completed' AND tpe.transaction_identifier IS NULL
       AND COALESCE(t.is_pikadon_related, 0) = 0
@@ -485,7 +485,7 @@ async function extractBanking(client, window, now) {
     SELECT COUNT(*) AS fee_count, COALESCE(SUM(ABS(t.price)), 0) AS fee_total,
       COUNT(DISTINCT substr(t.date, 1, 7)) AS months
     FROM transactions t
-    LEFT JOIN transaction_pairing_exclusions tpe
+    LEFT JOIN excluded_transactions tpe
       ON tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor
     WHERE t.date >= $1 AND t.date <= $2 AND t.status = 'completed' AND t.price < 0
       AND (lower(COALESCE(t.name, '')) LIKE '%fee%'

@@ -21,6 +21,8 @@ describe('received income with stale transaction types', () => {
         id INTEGER PRIMARY KEY, name TEXT, name_en TEXT, parent_id INTEGER,
         category_type TEXT, is_counted_as_income INTEGER
       );
+      CREATE TABLE transaction_merge_members (merge_id INTEGER, transaction_identifier TEXT, transaction_vendor TEXT);
+      CREATE VIEW excluded_transactions AS SELECT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions UNION SELECT transaction_identifier, transaction_vendor FROM transaction_merge_members;
       CREATE TABLE transaction_pairing_exclusions (
         transaction_identifier TEXT, transaction_vendor TEXT
       );

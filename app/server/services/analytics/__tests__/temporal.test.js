@@ -253,7 +253,7 @@ describe('temporal analytics service', () => {
     expect(queryMock).toHaveBeenCalledTimes(6);
     queryMock.mock.calls.forEach(([sql]) => {
       expect(sql).toContain('LEFT JOIN category_definitions cd');
-      expect(sql).toContain('transaction_pairing_exclusions');
+      expect(sql).toContain('excluded_transactions');
       expect(sql).toContain('פרעון כרטיס אשראי');
       expect(sql).toContain('is_pikadon_related');
     });

@@ -4,6 +4,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   InputAdornment,
@@ -13,12 +14,15 @@ import {
   Paper,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import CallMergeRoundedIcon from '@mui/icons-material/CallMergeRounded';
+import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
@@ -31,6 +35,7 @@ import LoadingState from '@renderer/components/LoadingState';
 import { resolveOnboardingGate } from '@renderer/features/layout/components/onboarding-gate';
 import { apiClient } from '@renderer/lib/api-client';
 import LockedPagePlaceholder from '@renderer/shared/empty-state/LockedPagePlaceholder';
+import MergeTransactionsDialog from '../components/MergeTransactionsDialog';
 import {
   resolveTransactionCategoryLabel,
   resolveTransactionSourceLabel,
@@ -56,6 +61,7 @@ interface ActivityTransaction {
   date: string;
   processed_date?: string | null;
   status?: string | null;
+  merge_id?: number | null;
 }
 
 interface ActivityResponse {
@@ -71,6 +77,12 @@ const transactionKind = (transaction: ActivityTransaction): Exclude<ActivityFilt
 
 const dateKey = (value: string) => value?.slice(0, 10) || 'unknown';
 
+const transactionKey = (transaction: ActivityTransaction) => `${transaction.identifier}|${transaction.vendor}`;
+
+const canSelectForMerge = (transaction: ActivityTransaction) => (
+  transaction.status === 'completed' && !transaction.merge_id
+);
+
 const ActivityPage: React.FC = () => {
   const theme = useTheme();
   const { t, i18n } = useTranslation('translation', { keyPrefix: 'activity' });
@@ -84,6 +96,9 @@ const ActivityPage: React.FC = () => {
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Map<string, ActivityTransaction>>(() => new Map());
+  const [mergeOpen, setMergeOpen] = useState(false);
   const activityLoadError = t('error', {
     defaultValue: 'Your recent activity could not be loaded.',
   });
@@ -177,6 +192,31 @@ const ActivityPage: React.FC = () => {
     void loadTransactions(nextQuery);
   };
 
+  const selectedTransactions = useMemo(() => Array.from(selected.values()), [selected]);
+  const selectionMixesSigns = selectedTransactions.some((transaction) => transaction.price > 0)
+    && selectedTransactions.some((transaction) => transaction.price < 0);
+
+  const toggleSelected = (transaction: ActivityTransaction) => {
+    if (!canSelectForMerge(transaction)) return;
+    setSelected((current) => {
+      const next = new Map(current);
+      const key = transactionKey(transaction);
+      if (next.has(key)) next.delete(key);
+      else next.set(key, transaction);
+      return next;
+    });
+  };
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Map());
+  };
+
+  const handleMerged = () => {
+    setMergeOpen(false);
+    stopSelecting();
+  };
+
   const openTransaction = (transaction: ActivityTransaction) => {
     window.dispatchEvent(new CustomEvent('openTransactionDetail', {
       detail: {
@@ -231,10 +271,56 @@ const ActivityPage: React.FC = () => {
             {t('subtitle', { defaultValue: 'Search, review, and correct every movement in one place.' })}
           </Typography>
         </Box>
-        <Button variant="outlined" startIcon={<TuneRoundedIcon />} onClick={openAdvancedSearch}>
-          {t('advancedSearch', { defaultValue: 'Advanced search' })}
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant={selecting ? 'contained' : 'outlined'}
+            startIcon={<ChecklistRoundedIcon />}
+            onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+          >
+            {selecting
+              ? t('cancelSelect', { defaultValue: 'Done selecting' })
+              : t('select', { defaultValue: 'Select' })}
+          </Button>
+          <Button variant="outlined" startIcon={<TuneRoundedIcon />} onClick={openAdvancedSearch}>
+            {t('advancedSearch', { defaultValue: 'Advanced search' })}
+          </Button>
+        </Stack>
       </Box>
+
+      {selecting && (
+        <Paper
+          variant="outlined"
+          sx={{
+            position: 'sticky',
+            top: 8,
+            zIndex: 2,
+            mb: 2,
+            px: 2,
+            py: 1.25,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Typography sx={{ fontWeight: 650, flex: 1 }}>
+            {t('selectedCount', { defaultValue: '{{count}} selected', count: selected.size })}
+          </Typography>
+          {selectionMixesSigns && (
+            <Typography variant="caption" color="warning.main">
+              {t('mixedSigns', { defaultValue: 'Income and expenses cannot be merged together.' })}
+            </Typography>
+          )}
+          <Button
+            variant="contained"
+            startIcon={<CallMergeRoundedIcon />}
+            disabled={selected.size < 2 || selectionMixesSigns}
+            onClick={() => setMergeOpen(true)}
+          >
+            {t('mergeAction', { defaultValue: 'Merge…' })}
+          </Button>
+        </Paper>
+      )}
 
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2.5 }}>
         <Stack spacing={1.5}>
@@ -363,13 +449,35 @@ const ActivityPage: React.FC = () => {
                     const category = resolveTransactionCategoryLabel(transaction, i18n.language);
                     const source = resolveTransactionSourceLabel(transaction, i18n.language);
 
+                    const key = transactionKey(transaction);
+                    const selectable = canSelectForMerge(transaction);
+                    const notSelectableReason = transaction.merge_id
+                      ? t('notSelectableMerged', { defaultValue: 'Already merged. Unmerge it first from its details.' })
+                      : t('notSelectablePending', { defaultValue: 'Pending transactions can be merged once they post.' });
+
                     return (
-                      <ListItem key={`${transaction.identifier}|${transaction.vendor}`} disablePadding sx={{ '& .MuiListItemButton-root': { pr: 10 } }} secondaryAction={<TransactionActions transaction={transaction} />}>
+                      <ListItem key={key} disablePadding sx={{ '& .MuiListItemButton-root': { pr: 10 } }} secondaryAction={<TransactionActions transaction={transaction} />}>
                         <ListItemButton
-                          onClick={() => openTransaction(transaction)}
+                          onClick={() => (selecting ? toggleSelected(transaction) : openTransaction(transaction))}
                           divider={index < items.length - 1}
+                          selected={selecting && selected.has(key)}
                           sx={{ py: 1.4, px: { xs: 1.25, sm: 2 }, gap: 1.5 }}
                         >
+                          {selecting && (
+                            <Tooltip title={selectable ? '' : notSelectableReason}>
+                              <span>
+                                <Checkbox
+                                  edge="start"
+                                  size="small"
+                                  checked={selected.has(key)}
+                                  disabled={!selectable}
+                                  tabIndex={-1}
+                                  slotProps={{ input: { 'aria-label': t('selectRow', { defaultValue: 'Select {{name}}', name: title }) } }}
+                                  sx={{ p: 0.5 }}
+                                />
+                              </span>
+                            </Tooltip>
+                          )}
                           <Box
                             aria-hidden="true"
                             sx={{
@@ -394,6 +502,15 @@ const ActivityPage: React.FC = () => {
                               <Typography variant="caption" color="text.secondary" noWrap>
                                 {source}
                               </Typography>
+                              {transaction.merge_id ? (
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  icon={<CallMergeRoundedIcon />}
+                                  label={t('mergedChip', { defaultValue: 'Merged' })}
+                                  sx={{ height: 18, '& .MuiChip-label': { px: 0.75, fontSize: 11 }, '& .MuiChip-icon': { fontSize: 12 } }}
+                                />
+                              ) : null}
                               {category && (
                                 <Typography
                                   variant="caption"
@@ -434,6 +551,13 @@ const ActivityPage: React.FC = () => {
           {t('refresh', { defaultValue: 'Refresh activity' })}
         </Button>
       )}
+
+      <MergeTransactionsDialog
+        open={mergeOpen}
+        transactions={selectedTransactions}
+        onClose={() => setMergeOpen(false)}
+        onMerged={handleMerged}
+      />
     </Box>
   );
 };

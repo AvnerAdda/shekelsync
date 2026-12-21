@@ -53,7 +53,9 @@ const MoneyReviewItemActions: React.FC<MoneyReviewItemActionsProps> = ({
     ? t('actions.acceptQuest')
     : item.primaryAction?.action === 'view_quests'
       ? t('actions.viewQuest')
-      : item.primaryAction?.label || t('actions.open');
+      : item.primaryAction?.action === 'merge_duplicates'
+        ? t('actions.reviewDuplicate')
+        : item.primaryAction?.label || t('actions.open');
 
   const handleSnooze = (preset: SnoozePreset) => {
     setSnoozeAnchor(null);

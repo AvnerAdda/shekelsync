@@ -29,7 +29,7 @@ async function getIncomeBreakdown(start, end) {
         COALESCE(cd.is_counted_as_income, 1) AS is_counted_as_income
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -64,7 +64,7 @@ async function getExpenseBreakdown(start, end) {
       FROM transactions t
       JOIN category_definitions cd_child ON t.category_definition_id = cd_child.id
       JOIN category_definitions cd_parent ON cd_child.parent_id = cd_parent.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2
@@ -95,7 +95,7 @@ async function getInvestmentBreakdown(start, end) {
         COUNT(*) AS count
       FROM transactions t
       LEFT JOIN category_definitions cd ON t.category_definition_id = cd.id
-      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+      LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE t.date >= $1 AND t.date <= $2

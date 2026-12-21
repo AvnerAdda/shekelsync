@@ -33,6 +33,25 @@ function item(overrides: Partial<MoneyReviewItem>): MoneyReviewItem {
 }
 
 describe('Money Review item text', () => {
+  it('asks whether a possible duplicate is recorded twice, in every locale', () => {
+    const spec = buildMoneyReviewTextSpec(item({
+      source: 'possible_duplicate',
+      group: 'data',
+      actionType: 'anomaly',
+      metadata: {
+        source: 'possible_duplicate',
+        notificationType: 'possible_duplicate',
+        data: { name: 'Dentist', amount: 250, date: '2026-08-30T21:00:00.000Z' },
+      },
+    }), format);
+    expect(spec).toEqual({
+      key: 'possibleDuplicate',
+      title: { name: 'Dentist' },
+      description: { amount: '₪250', date: '2026-08-30' },
+    });
+    expect((he as any).moneyReview.items.possibleDuplicate.title).toContain('{{name}}');
+  });
+
   it('describes a missing salary from its structured data', () => {
     expect(buildMoneyReviewTextSpec(item({
       metadata: {

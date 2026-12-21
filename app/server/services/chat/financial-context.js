@@ -28,7 +28,7 @@ async function loadSpendingCategoryBreakdown(params) {
 }
 
 const PAIRING_EXCLUSION_JOIN = `
-  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM transaction_pairing_exclusions) tpe
+  LEFT JOIN (SELECT DISTINCT transaction_identifier, transaction_vendor FROM excluded_transactions) tpe
     ON t.identifier = tpe.transaction_identifier
     AND t.vendor = tpe.transaction_vendor
 `;
@@ -561,7 +561,7 @@ async function buildContext(db, permissions, options = {}) {
       LEFT JOIN transactions t ON t.category_definition_id = cd.id
         AND t.date >= date('now', 'start of month')
         AND t.price < 0
-      LEFT JOIN transaction_pairing_exclusions tpe
+      LEFT JOIN excluded_transactions tpe
         ON t.identifier = tpe.transaction_identifier
         AND t.vendor = tpe.transaction_vendor
       WHERE cb.is_active = 1 AND cb.period_type = 'monthly'
@@ -1087,6 +1087,10 @@ transaction_pairing_exclusions:
   - pairing_id (INTEGER)
   - created_at (TEXT)
   - updated_at (TEXT)
+
+excluded_transactions (VIEW: paired card settlements + rows hidden by a merge; exclude these from totals):
+  - transaction_identifier (TEXT)
+  - transaction_vendor (TEXT)
 
 spending_category_targets:
   - spending_category (TEXT) - essential, growth, stability, reward

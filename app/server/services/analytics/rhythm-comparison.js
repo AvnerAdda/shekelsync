@@ -428,7 +428,7 @@ async function loadRows(start, today) {
       AND t.status IN ('completed', 'pending')
       AND NOT ${getCreditCardRepaymentCategoryCondition('cd')}
       AND ${dialect.excludePikadon('t')}
-      AND NOT EXISTS (SELECT 1 FROM transaction_pairing_exclusions tpe
+      AND NOT EXISTS (SELECT 1 FROM excluded_transactions tpe
         WHERE tpe.transaction_identifier = t.identifier AND tpe.transaction_vendor = t.vendor)
   `, [shiftDays(start, -1), shiftDays(today, 2), start, today]);
   return result.rows || [];
