@@ -23,6 +23,27 @@ function verifyMatcher({ Minimatch }, label) {
   assert.equal(typeof normal.makeRe(), 'object', `${label}: legacy RegExp API`);
 }
 
+// minimatch 11 ships the upstream fix: instead of silently capping, the preprocessing pass
+// throws a RangeError once the generated pattern count exceeds the limit. It also drops the
+// legacy RegExp API (makeRe), so it gets its own checks.
+function verifyMatcherV11({ Minimatch }, label) {
+  const pattern = Array(30).fill('**/../a/b').join('/');
+  assert.throws(
+    () => new Minimatch(pattern, { optimizationLevel: 2 }),
+    RangeError,
+    `${label}: generated pattern limit`,
+  );
+
+  const normal = new Minimatch('**/../a/b/**/../c/d', { optimizationLevel: 2 });
+  assert(normal.match('../a/b/../c/d'), `${label}: ordinary parent matching`);
+  assert(normal.match('x/a/b/y/c/d'), `${label}: ordinary globstar matching`);
+
+  const large = new Minimatch('{x,*}/{0..999}', { optimizationLevel: 2 });
+  assert(large.match('x/5'), `${label}: literal matching`);
+  assert(large.match('y/999'), `${label}: wildcard matching`);
+  assert(!large.match('.y/5'), `${label}: dotfile behavior`);
+}
+
 async function main() {
   let checked = 0;
   for (const scope of ['app', 'renderer']) {
@@ -39,6 +60,10 @@ async function main() {
       if (major === 3 || major === 5) {
         // These versions do not implement the vulnerable preprocessing pass.
         assert.equal(matcher.Minimatch.prototype.firstPhasePreProcess, undefined);
+      } else if (major === 11) {
+        verifyMatcherV11(matcher, `${scope}/${location} CJS`);
+        const esm = await import(pathToFileURL(path.join(directory, 'dist/esm/index.min.js')).href);
+        verifyMatcherV11(esm, `${scope}/${location} ESM`);
       } else {
         assert(major === 9 || major === 10, `Review new minimatch major ${major}`);
         verifyMatcher(matcher, `${scope}/${location} CJS`);

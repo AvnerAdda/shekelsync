@@ -61,7 +61,10 @@
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     },
-    "picomatch": "$picomatch"
+    "picomatch": "$picomatch",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.0",
@@ -104,7 +107,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1",
+    "recharts": "~3.10.1",
     "styled-components": "^6.5.3",
     "stylis": "^4.4.0",
     "stylis-plugin-rtl": "^2.1.1",
