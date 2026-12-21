@@ -135,7 +135,7 @@ describe('statement import service', () => {
     expect(result).toMatchObject({ requested: 1, inserted: 1, skippedDuplicates: 0, invalid: 0 });
     const [txn, , vendor, isBank, accountNumber, nickname] = ledger.insertTransaction.mock.calls[0];
     expect(txn).toMatchObject({
-      identifier: expect.stringMatching(/^stmt-[0-9a-f]{40}$/),
+      identifier: expect.stringMatching(/^stmt-[0-9a-f]{64}$/),
       type: 'normal',
       date: '2026-04-30T21:00:00.000Z',
       processedDate: '2026-04-30T21:00:00.000Z',
