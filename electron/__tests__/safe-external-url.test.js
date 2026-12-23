@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSafeExternalUrl } from '../safe-external-url.js';
+import { isAllowedInAppNavigation, isSafeExternalUrl } from '../safe-external-url.js';
 
 describe('isSafeExternalUrl', () => {
   it('allows web and mailto URLs', () => {
@@ -23,5 +23,30 @@ describe('isSafeExternalUrl', () => {
     expect(isSafeExternalUrl(null)).toBe(false);
     expect(isSafeExternalUrl(undefined)).toBe(false);
     expect(isSafeExternalUrl(42)).toBe(false);
+  });
+});
+
+describe('isAllowedInAppNavigation', () => {
+  it('blocks every in-window navigation in packaged builds, dev ports included', () => {
+    expect(isAllowedInAppNavigation('http://localhost:3000/', { isDev: false })).toBe(false);
+    expect(isAllowedInAppNavigation('http://localhost:5173/', { isDev: false })).toBe(false);
+    expect(isAllowedInAppNavigation('file:///Applications/App/index.html', { isDev: false })).toBe(false);
+  });
+
+  it('allows only the local dev renderer origins in development', () => {
+    expect(isAllowedInAppNavigation('http://localhost:5173/#/settings', { isDev: true })).toBe(true);
+    expect(isAllowedInAppNavigation('http://localhost:3000/', { isDev: true })).toBe(true);
+    expect(isAllowedInAppNavigation('http://localhost:4000/', { isDev: true })).toBe(false);
+    expect(isAllowedInAppNavigation('https://example.com/', { isDev: true })).toBe(false);
+  });
+
+  it('honours a custom dev renderer URL', () => {
+    const opts = { isDev: true, devRendererUrl: 'http://127.0.0.1:5199' };
+    expect(isAllowedInAppNavigation('http://127.0.0.1:5199/', opts)).toBe(true);
+  });
+
+  it('rejects malformed input', () => {
+    expect(isAllowedInAppNavigation('not a url', { isDev: true })).toBe(false);
+    expect(isAllowedInAppNavigation(undefined, { isDev: true })).toBe(false);
   });
 });

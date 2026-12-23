@@ -163,6 +163,75 @@ describe('api request proxy', () => {
     expect(response).toMatchObject({ status: 200, ok: true, data: { success: true } });
   });
 
+  it('retries an idempotent request once when a stale keep-alive socket resets', async () => {
+    const socketError = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+    });
+    const fetchImpl = vi.fn()
+      .mockRejectedValueOnce(socketError)
+      .mockResolvedValueOnce({
+        status: 200,
+        statusText: 'OK',
+        ok: true,
+        text: vi.fn().mockResolvedValue('[]'),
+      });
+
+    const response = await proxyApiRequest({
+      method: 'GET',
+      endpoint: '/api/credentials',
+      fetchImpl,
+      getState: () => ({ apiPort: 43111, apiToken: 'token', skipEmbeddedApi: false }),
+      waitForEmbeddedApi: vi.fn(),
+      logError: vi.fn(),
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(response).toMatchObject({ status: 200, ok: true, data: [] });
+  });
+
+  it('does not retry a POST after a socket reset and logs the cause without the query string', async () => {
+    const socketError = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+    });
+    const fetchImpl = vi.fn().mockRejectedValue(socketError);
+    const logError = vi.fn();
+
+    const response = await proxyApiRequest({
+      method: 'POST',
+      endpoint: '/api/manual_transaction?vendor=secret',
+      data: { amount: 1 },
+      fetchImpl,
+      getState: () => ({ apiPort: 43111, apiToken: 'token', skipEmbeddedApi: false }),
+      waitForEmbeddedApi: vi.fn(),
+      logError,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(response).toMatchObject({ status: 500, ok: false });
+    expect(logError).toHaveBeenCalledWith('[api-proxy] Request to embedded API failed', {
+      method: 'POST',
+      endpoint: '/api/manual_transaction',
+      error: 'fetch failed',
+      code: 'ECONNRESET',
+    });
+  });
+
+  it('does not retry a GET on a non-socket failure', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('boom'));
+
+    const response = await proxyApiRequest({
+      method: 'GET',
+      endpoint: '/api/credentials',
+      fetchImpl,
+      getState: () => ({ apiPort: 43111, apiToken: 'token', skipEmbeddedApi: false }),
+      waitForEmbeddedApi: vi.fn(),
+      logError: vi.fn(),
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(response).toMatchObject({ status: 500, ok: false, data: { error: 'boom' } });
+  });
+
   it('rejects endpoints that would escape the embedded API origin', async () => {
     const fetchImpl = vi.fn();
     const getState = () => ({

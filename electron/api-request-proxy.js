@@ -76,6 +76,19 @@ function withTimeout(promise, timeoutMs) {
   });
 }
 
+// Connection-level failures that mean the request never reached a handler:
+// typically undici reusing a keep-alive socket the embedded server has just
+// closed for idleness. Safe to retry once for idempotent methods.
+const STALE_SOCKET_ERROR_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+
+function getFetchErrorCode(error) {
+  return error?.cause?.code || error?.code || null;
+}
+
+function isStaleSocketError(error) {
+  return STALE_SOCKET_ERROR_CODES.has(getFetchErrorCode(error));
+}
+
 function withRequestTimeout(task, timeoutMs) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     return task(undefined);
@@ -157,6 +170,7 @@ async function proxyApiRequest({
   embeddedApiTimeoutMs,
   apiGetTimeoutMs = DEFAULT_API_GET_TIMEOUT_MS,
   externalDevBaseUrl,
+  logError = console.error,
 }) {
   const target = await resolveApiTarget({
     getState,
@@ -191,10 +205,11 @@ async function proxyApiRequest({
     fetchOptions.body = JSON.stringify(data);
   }
 
+  const endpointPath = String(endpoint).split('?')[0];
   try {
-    const endpointPath = String(endpoint).split('?')[0];
+    const isIdempotent = ['GET', 'HEAD'].includes(String(method).toUpperCase());
     const shouldTimeOut = (
-      ['GET', 'HEAD'].includes(String(method).toUpperCase())
+      isIdempotent
       && !endpointPath.startsWith('/api/data/export')
     );
     const performFetch = () => withRequestTimeout(async (signal) => {
@@ -207,7 +222,16 @@ async function proxyApiRequest({
       const nextResponseData = await nextResponse.text();
       return { response: nextResponse, responseData: nextResponseData };
     }, shouldTimeOut ? apiGetTimeoutMs : 0);
-    let { response, responseData } = await performFetch();
+    let fetched;
+    try {
+      fetched = await performFetch();
+    } catch (error) {
+      if (!isIdempotent || !isStaleSocketError(error)) {
+        throw error;
+      }
+      fetched = await performFetch();
+    }
+    let { response, responseData } = fetched;
 
     // Close the tiny boundary race where a process-lifetime token expires
     // between target resolution and server middleware validation.
@@ -241,6 +265,13 @@ async function proxyApiRequest({
     };
   } catch (error) {
     const timedOut = error?.code === 'EMBEDDED_API_REQUEST_TIMEOUT';
+    // Log the path only: query strings can carry filters over financial data.
+    logError('[api-proxy] Request to embedded API failed', {
+      method,
+      endpoint: endpointPath,
+      error: error?.message,
+      code: getFetchErrorCode(error),
+    });
     return {
       status: timedOut ? 504 : 500,
       statusText: timedOut ? 'Gateway Timeout' : 'Internal Server Error',
