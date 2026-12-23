@@ -114,6 +114,12 @@
     "cancel": "Cancel",
     "delete": "Delete"
   },
+  "transactionInstallment": {
+    "label": "Payment {{number}} of {{total}}",
+    "remaining_one": "Installment plan · {{count}} payment left after this one",
+    "remaining_other": "Installment plan · {{count}} payments left after this one",
+    "last": "Installment plan · this is the last payment"
+  },
   "transactionDelete": {
     "title": "Delete transaction",
     "message": "This removes only this transaction from your records. This action cannot be undone.",

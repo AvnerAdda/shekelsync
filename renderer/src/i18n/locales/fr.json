@@ -114,6 +114,12 @@
     "cancel": "Annuler",
     "delete": "Supprimer"
   },
+  "transactionInstallment": {
+    "label": "Paiement {{number}} sur {{total}}",
+    "remaining_one": "Paiement échelonné · {{count}} paiement restant après celui-ci",
+    "remaining_other": "Paiement échelonné · {{count}} paiements restants après celui-ci",
+    "last": "Paiement échelonné · c'est le dernier paiement"
+  },
   "transactionDelete": {
     "title": "Supprimer la transaction",
     "message": "Cette action supprime uniquement cette transaction de vos données. Elle est irréversible.",

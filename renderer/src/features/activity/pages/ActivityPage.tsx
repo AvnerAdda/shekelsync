@@ -1,4 +1,5 @@
 import TransactionActions from '@renderer/shared/components/TransactionActions';
+import InstallmentChip from '@renderer/shared/components/InstallmentChip';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -57,6 +58,7 @@ interface ActivityTransaction {
   institution_name_en?: string | null;
   category_type?: string | null;
   memo?: string | null;
+  type?: string | null;
   price: number;
   date: string;
   processed_date?: string | null;
@@ -511,6 +513,7 @@ const ActivityPage: React.FC = () => {
                                   sx={{ height: 18, '& .MuiChip-label': { px: 0.75, fontSize: 11 }, '& .MuiChip-icon': { fontSize: 12 } }}
                                 />
                               ) : null}
+                              <InstallmentChip transaction={transaction} />
                               {category && (
                                 <Typography
                                   variant="caption"

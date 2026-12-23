@@ -114,6 +114,12 @@
     "cancel": "ביטול",
     "delete": "מחיקה"
   },
+  "transactionInstallment": {
+    "label": "תשלום {{number}} מתוך {{total}}",
+    "remaining_one": "עסקת תשלומים · נשאר תשלום אחד אחרי זה",
+    "remaining_other": "עסקת תשלומים · נשארו {{count}} תשלומים אחרי זה",
+    "last": "עסקת תשלומים · זה התשלום האחרון"
+  },
   "transactionDelete": {
     "title": "מחיקת עסקה",
     "message": "פעולה זו מסירה רק את העסקה הזו מהרשומות שלך. לא ניתן לבטל פעולה זו.",

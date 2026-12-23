@@ -1,4 +1,5 @@
 import TransactionActions from '../components/TransactionActions';
+import InstallmentChip from '../components/InstallmentChip';
 import { TRANSACTION_DELETED_EVENT } from '../components/DeleteTransactionButton';
 import { CATEGORY_UPDATED_EVENT } from '@renderer/shared/components/EditTransactionCategoryButton';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -311,6 +312,7 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
               </Typography>
             </Box>
             <TransactionActions transaction={transaction} />
+            <InstallmentChip transaction={transaction} />
             {categoryLabel && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CategoryIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
