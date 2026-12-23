@@ -1,6 +1,6 @@
 {
   "name": "shekelsync",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Personal finance tracker for Israeli banks and credit cards",
   "author": "ShekelSync",
   "license": "AGPL-3.0-or-later",
@@ -64,7 +64,10 @@
     "picomatch": "$picomatch",
     "electron-updater": {
       "semver": "^7.8.6"
-    }
+    },
+    "tar": "^8.0.2",
+    "plist": "^5.0.1",
+    "node-gyp": "^13.2.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.0",

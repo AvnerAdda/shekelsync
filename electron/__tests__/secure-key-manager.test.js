@@ -941,7 +941,7 @@ describe('SecureKeyManager', () => {
     test('should report available when keychain works', async () => {
       const module = await import('../secure-key-manager.js');
       secureKeyManager = module.default || module;
-      expect(secureKeyManager.isSecureStorageAvailable()).toBe(true);
+      expect(await secureKeyManager.isSecureStorageAvailable()).toBe(true);
     });
 
     test('should report available when env key is set', async () => {
@@ -949,7 +949,7 @@ describe('SecureKeyManager', () => {
       process.env.ALLOW_INSECURE_ENV_KEY = 'true';
       const module = await import('../secure-key-manager.js');
       secureKeyManager = module.default || module;
-      expect(secureKeyManager.isSecureStorageAvailable()).toBe(true);
+      expect(await secureKeyManager.isSecureStorageAvailable()).toBe(true);
     });
 
     test('should report unavailable when keychain disabled and no env key', async () => {
@@ -957,7 +957,193 @@ describe('SecureKeyManager', () => {
       vi.resetModules();
       const module = await import('../secure-key-manager.js');
       secureKeyManager = module.default || module;
-      expect(secureKeyManager.isSecureStorageAvailable()).toBe(false);
+      expect(await secureKeyManager.isSecureStorageAvailable()).toBe(false);
+    });
+
+    test('reports available through the async safeStorage API when the keychain is disabled', async () => {
+      process.env.KEYTAR_DISABLE = 'true';
+      vi.resetModules();
+      globalThis.__SHEKELSYNC_SAFE_STORAGE__ = createAsyncSafeStorage();
+      const module = await import('../secure-key-manager.js');
+      secureKeyManager = module.default || module;
+      expect(await secureKeyManager.isSecureStorageAvailable()).toBe(true);
+      expect(globalThis.__SHEKELSYNC_SAFE_STORAGE__.isEncryptionAvailable).not.toHaveBeenCalled();
+    });
+  });
+
+  // Electron 45 deprecates the sync safeStorage methods and 46 removes them.
+  // The async fake keeps the sync methods as spies so tests can prove they
+  // are never touched when the async API works.
+  function createAsyncSafeStorage({ decrypt, shouldReEncrypt = false, encrypt } = {}) {
+    return {
+      isAsyncEncryptionAvailable: vi.fn(async () => true),
+      decryptStringAsync: vi.fn(async (buffer) => {
+        if (decrypt) return decrypt(buffer);
+        return { result: buffer.toString('utf8'), shouldReEncrypt };
+      }),
+      encryptStringAsync: vi.fn(async (plainText) => {
+        if (encrypt) return encrypt(plainText);
+        return Buffer.from(`rewrapped:${plainText}`);
+      }),
+      isEncryptionAvailable: vi.fn(() => true),
+      decryptString: vi.fn(() => {
+        throw new Error('sync decryptString must not be used');
+      }),
+      encryptString: vi.fn(() => {
+        throw new Error('sync encryptString must not be used');
+      }),
+    };
+  }
+
+  describe('Async safeStorage API', () => {
+    const scopedFile = () => path.join(testUserDataPath, '.encryption-key.production.enc');
+    const writeScopedFile = (contents) => {
+      fs.mkdirSync(testUserDataPath, { recursive: true });
+      fs.writeFileSync(scopedFile(), contents);
+    };
+
+    test('loads a verified key with decryptStringAsync and never calls the sync API', async () => {
+      const safeKey = crypto.randomBytes(32).toString('hex');
+      writeScopedFile(safeKey);
+      const safeStorage = createAsyncSafeStorage();
+      mockKeytar.getPassword.mockResolvedValue(null);
+      mockKeytar.setPassword.mockResolvedValue();
+
+      const key = await secureKeyManager.getKey({
+        validateCandidate: vi.fn((candidate) => ({ status: candidate === safeKey ? 'match' : 'mismatch' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      });
+
+      expect(key).toBe(safeKey);
+      expect(safeStorage.decryptStringAsync).toHaveBeenCalledTimes(1);
+      expect(safeStorage.encryptStringAsync).not.toHaveBeenCalled();
+      expect(safeStorage.isEncryptionAvailable).not.toHaveBeenCalled();
+      expect(safeStorage.decryptString).not.toHaveBeenCalled();
+      expect(safeStorage.encryptString).not.toHaveBeenCalled();
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe(safeKey);
+    });
+
+    test('re-wraps the file after shouldReEncrypt, only once the key is verified', async () => {
+      const safeKey = crypto.randomBytes(32).toString('hex');
+      writeScopedFile(safeKey);
+      const safeStorage = createAsyncSafeStorage({ shouldReEncrypt: true });
+      mockKeytar.getPassword.mockImplementation(async (_service, account) =>
+        account === 'master-encryption-key:production' ? safeKey : null);
+      const validateCandidate = vi.fn((candidate) => ({ status: candidate === safeKey ? 'match' : 'mismatch' }));
+
+      const key = await secureKeyManager.getKey({
+        validateCandidate,
+        safeStorage,
+        userDataPath: testUserDataPath,
+      });
+
+      expect(key).toBe(safeKey);
+      expect(safeStorage.encryptStringAsync).toHaveBeenCalledWith(safeKey);
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe(`rewrapped:${safeKey}`);
+      const lastValidationOrder = Math.max(...validateCandidate.mock.invocationCallOrder);
+      expect(lastValidationOrder).toBeLessThan(safeStorage.encryptStringAsync.mock.invocationCallOrder[0]);
+      expect(mockKeytar.setPassword).not.toHaveBeenCalled();
+    });
+
+    test('does not re-wrap a key that fails verification', async () => {
+      const safeKey = crypto.randomBytes(32).toString('hex');
+      writeScopedFile(safeKey);
+      const safeStorage = createAsyncSafeStorage({ shouldReEncrypt: true });
+      mockKeytar.getPassword.mockResolvedValue(null);
+
+      await expect(secureKeyManager.getKey({
+        validateCandidate: vi.fn(() => ({ status: 'mismatch' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      })).rejects.toThrow();
+
+      expect(safeStorage.encryptStringAsync).not.toHaveBeenCalled();
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe(safeKey);
+    });
+
+    test('still loads the key when the re-wrap write fails', async () => {
+      const safeKey = crypto.randomBytes(32).toString('hex');
+      writeScopedFile(safeKey);
+      const safeStorage = createAsyncSafeStorage({
+        shouldReEncrypt: true,
+        encrypt: () => {
+          throw new Error('encryptor busy');
+        },
+      });
+      mockKeytar.getPassword.mockResolvedValue(null);
+      mockKeytar.setPassword.mockRejectedValue(new Error('keychain locked'));
+
+      const key = await secureKeyManager.getKey({
+        validateCandidate: vi.fn((candidate) => ({ status: candidate === safeKey ? 'match' : 'mismatch' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      });
+
+      expect(key).toBe(safeKey);
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe(safeKey);
+    });
+
+    test('falls back to sync decryptString when the async decrypt throws', async () => {
+      const safeKey = crypto.randomBytes(32).toString('hex');
+      writeScopedFile('sync-wrapper');
+      const safeStorage = createAsyncSafeStorage({
+        decrypt: () => {
+          throw new Error('async encryptor failed');
+        },
+      });
+      safeStorage.decryptString = vi.fn(() => safeKey);
+      mockKeytar.getPassword.mockResolvedValue(null);
+      mockKeytar.setPassword.mockResolvedValue();
+
+      const key = await secureKeyManager.getKey({
+        validateCandidate: vi.fn((candidate) => ({ status: candidate === safeKey ? 'match' : 'mismatch' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      });
+
+      expect(key).toBe(safeKey);
+      expect(safeStorage.decryptString).toHaveBeenCalledTimes(1);
+    });
+
+    test('treats an undecryptable file as unusable when no sync API exists (Electron 46)', async () => {
+      writeScopedFile('unreadable-wrapper');
+      const safeStorage = createAsyncSafeStorage({
+        decrypt: () => {
+          throw new Error('async encryptor failed');
+        },
+      });
+      delete safeStorage.decryptString;
+      delete safeStorage.encryptString;
+      delete safeStorage.isEncryptionAvailable;
+      mockKeytar.getPassword.mockResolvedValue(null);
+
+      await expect(secureKeyManager.getKey({
+        validateCandidate: vi.fn(() => ({ status: 'fresh' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      })).rejects.toThrow('could not be read');
+
+      expect(mockKeytar.setPassword).not.toHaveBeenCalled();
+      expect(safeStorage.encryptStringAsync).not.toHaveBeenCalled();
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe('unreadable-wrapper');
+    });
+
+    test('writes a new key with encryptStringAsync on a fresh install', async () => {
+      const safeStorage = createAsyncSafeStorage();
+      mockKeytar.getPassword.mockResolvedValue(null);
+      mockKeytar.setPassword.mockRejectedValue(new Error('keychain locked'));
+
+      const key = await secureKeyManager.getKey({
+        validateCandidate: vi.fn(() => ({ status: 'fresh' })),
+        safeStorage,
+        userDataPath: testUserDataPath,
+      });
+
+      expect(secureKeyManager.validateKey(key)).toBe(true);
+      expect(safeStorage.encryptStringAsync).toHaveBeenCalledWith(key);
+      expect(safeStorage.encryptString).not.toHaveBeenCalled();
+      expect(fs.readFileSync(scopedFile(), 'utf8')).toBe(`rewrapped:${key}`);
     });
   });
 });

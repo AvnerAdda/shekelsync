@@ -12,6 +12,30 @@ Release binaries are published at
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-23
+
+### Added
+- Show "Payment N of M" on card installment charges in transaction lists,
+  search, and transaction details, with how many payments remain.
+
+### Fixed
+- Retry a request to the app's local server once when its connection was
+  dropped, instead of failing. This occasionally kept linked accounts from
+  loading in the sidebar right after unlocking. Requests that still fail are
+  now logged with their cause.
+
+### Security
+- Load the master encryption key with Electron's asynchronous secure-storage
+  API ahead of the removal of the older API in Electron 46. Existing keys keep
+  working; no action is needed.
+- Block in-app navigation to local development addresses in released builds,
+  and keep every window from opening untrusted links.
+
+### Changed
+- Update packaging tools (node-gyp 13, tar 8, plist 5) to clear security
+  advisories in build dependencies.
+- Keep the database schema unchanged from v0.2.7; no migration is required.
+
 ## [0.2.7] - 2026-11-12
 
 ### Fixed
@@ -407,7 +431,10 @@ Initial public release series. Highlights across these versions:
 - Numerous scraping-reliability, double-counting, and schema-safety fixes,
   including guarding against unsafe SQLite schema reinitialization.
 
-[Unreleased]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.7...v0.2.8
+[0.2.7]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.6...v0.2.7
+[0.2.6]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/AvnerAdda/shekelsync/compare/v0.2.2...v0.2.3

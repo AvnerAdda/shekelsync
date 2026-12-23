@@ -125,18 +125,71 @@ function getSafeStoragePath(filename = getSafeStorageFilename(), userDataPath) {
 }
 
 /**
- * Get Electron's safeStorage module if available and ready.
+ * Resolve Electron's safeStorage and how to call it. The async API
+ * (isAsyncEncryptionAvailable / encryptStringAsync / decryptStringAsync) is
+ * preferred: the sync methods are deprecated in Electron 45 and removed in 46.
+ * The sync API is only used when the async one is missing or unavailable.
+ * Electron documents that blobs written by encryptString decrypt with
+ * decryptStringAsync, so existing key files stay readable either way.
+ *
+ * Returns { api, useAsync } or null when no encryption backend is ready.
  */
-function getSafeStorage(override) {
+async function resolveSafeStorage(override) {
+  let safeStorage;
   try {
-    const safeStorage = override || globalThis.__SHEKELSYNC_SAFE_STORAGE__ || require('electron').safeStorage;
-    if (safeStorage && typeof safeStorage.isEncryptionAvailable === 'function' && safeStorage.isEncryptionAvailable()) {
-      return safeStorage;
-    }
+    safeStorage = override || globalThis.__SHEKELSYNC_SAFE_STORAGE__ || require('electron').safeStorage;
   } catch {
-    // Not running in Electron main process
+    return null; // Not running in Electron main process
+  }
+  if (!safeStorage) return null;
+
+  if (typeof safeStorage.isAsyncEncryptionAvailable === 'function') {
+    try {
+      if (await safeStorage.isAsyncEncryptionAvailable()) {
+        return { api: safeStorage, useAsync: true };
+      }
+    } catch (error) {
+      console.warn('[SecureKeyManager] Async safeStorage availability check failed:', error.message);
+    }
+  }
+  if (typeof safeStorage.isEncryptionAvailable === 'function') {
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        return { api: safeStorage, useAsync: false };
+      }
+    } catch {
+      // Treated as unavailable.
+    }
   }
   return null;
+}
+
+/**
+ * Decrypt a safeStorage blob. Falls back to the sync API only if the async
+ * call fails and the sync method still exists; otherwise the error propagates
+ * so the caller reports the file as existing-but-unusable.
+ */
+async function decryptSafeStorageBlob({ api, useAsync }, encrypted) {
+  if (useAsync && typeof api.decryptStringAsync === 'function') {
+    try {
+      const decrypted = await api.decryptStringAsync(encrypted);
+      return {
+        value: decrypted?.result,
+        shouldReEncrypt: decrypted?.shouldReEncrypt === true,
+      };
+    } catch (error) {
+      if (typeof api.decryptString !== 'function') throw error;
+      console.warn('[SecureKeyManager] Async safeStorage decrypt failed; retrying with sync API:', error.message);
+    }
+  }
+  return { value: api.decryptString(encrypted), shouldReEncrypt: false };
+}
+
+async function encryptSafeStorageValue({ api, useAsync }, plainText) {
+  if (useAsync && typeof api.encryptStringAsync === 'function') {
+    return api.encryptStringAsync(plainText);
+  }
+  return api.encryptString(plainText);
 }
 
 /**
@@ -174,10 +227,10 @@ class SecureKeyManager {
    * Try to read the encryption key from the safeStorage-encrypted file.
    * Returns whether a file existed but couldn't be used, distinctly from
    * "nothing was ever stored" - the former means real key material is
-   * being lost, not that this is a fresh install.
+   * being lost, not that this is a fresh install. `needsReEncrypt` asks the
+   * caller to re-wrap the key, but only after it is verified against the data.
    */
-  _readFromSafeStorage(filename = getSafeStorageFilename(), safeStorageOverride, userDataPath) {
-    const safeStorage = getSafeStorage(safeStorageOverride);
+  async _readFromSafeStorage(filename = getSafeStorageFilename(), safeStorageOverride, userDataPath) {
     const filePath = getSafeStoragePath(filename, userDataPath);
     if (!filePath) {
       return { key: null, existedButUnusable: false };
@@ -197,13 +250,14 @@ class SecureKeyManager {
         console.warn('[SecureKeyManager] safeStorage path is not a regular file');
         return { key: null, existedButUnusable: true };
       }
+      const safeStorage = await resolveSafeStorage(safeStorageOverride);
       if (!safeStorage) {
         return { key: null, existedButUnusable: true };
       }
       const encrypted = fs.readFileSync(filePath);
-      const decrypted = safeStorage.decryptString(encrypted);
+      const { value: decrypted, shouldReEncrypt } = await decryptSafeStorageBlob(safeStorage, encrypted);
       if (this.validateKey(decrypted)) {
-        return { key: decrypted, existedButUnusable: false };
+        return { key: decrypted, existedButUnusable: false, needsReEncrypt: shouldReEncrypt };
       }
       console.warn('[SecureKeyManager] safeStorage file contained invalid key');
       return { key: null, existedButUnusable: true };
@@ -216,17 +270,20 @@ class SecureKeyManager {
   /**
    * Write the encryption key to the safeStorage-encrypted file.
    */
-  _writeToSafeStorage(key, filename = getSafeStorageFilename(), safeStorageOverride, userDataPath) {
-    const safeStorage = getSafeStorage(safeStorageOverride);
+  async _writeToSafeStorage(key, filename = getSafeStorageFilename(), safeStorageOverride, userDataPath) {
     const filePath = getSafeStoragePath(filename, userDataPath);
-    if (!safeStorage || !filePath) {
+    if (!filePath) {
+      return false;
+    }
+    const safeStorage = await resolveSafeStorage(safeStorageOverride);
+    if (!safeStorage) {
       return false;
     }
 
     let temporaryPath;
     let descriptor;
     try {
-      const encrypted = safeStorage.encryptString(key);
+      const encrypted = await encryptSafeStorageValue(safeStorage, key);
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
       temporaryPath = `${filePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
       descriptor = fs.openSync(temporaryPath, 'wx', 0o600);
@@ -325,7 +382,14 @@ class SecureKeyManager {
     }
 
     if (!storedInSafeStorage && !scopedSafe?.existedButUnusable) {
-      storedInSafeStorage = this._writeToSafeStorage(key, filename, safeStorage, userDataPath);
+      storedInSafeStorage = await this._writeToSafeStorage(key, filename, safeStorage, userDataPath);
+    } else if (storedInSafeStorage && scopedSafe?.needsReEncrypt) {
+      // safeStorage rotated its wrapping key. Re-wrap the verified key, best
+      // effort: the existing file still decrypts, so a failed rewrite must
+      // not fail key loading.
+      if (await this._writeToSafeStorage(key, filename, safeStorage, userDataPath)) {
+        console.log('[SecureKeyManager] Re-encrypted safeStorage key file after key rotation');
+      }
     }
 
     if (!storedInKeychain && !storedInSafeStorage) {
@@ -386,7 +450,7 @@ class SecureKeyManager {
       }
       const envScope = getKeyScope();
       const scopedKeychain = await this._readFromKeychain(getEncryptionKeyAccount(envScope));
-      const scopedFile = this._readFromSafeStorage(
+      const scopedFile = await this._readFromSafeStorage(
         getSafeStorageFilename(envScope),
         options.safeStorage,
         options.userDataPath,
@@ -413,7 +477,7 @@ class SecureKeyManager {
     const account = getEncryptionKeyAccount(scope);
     const filename = getSafeStorageFilename(scope);
     const primary = await this._readFromKeychain(account);
-    const scopedSafe = this._readFromSafeStorage(
+    const scopedSafe = await this._readFromSafeStorage(
       filename,
       options.safeStorage,
       options.userDataPath,
@@ -540,7 +604,7 @@ class SecureKeyManager {
     // The former safeStorage file lives inside this app identity's userData
     // directory, so it is safe to inspect before touching the shared legacy
     // Keychain account (which may prompt and may belong to the other scope).
-    const legacySafe = this._readFromSafeStorage(
+    const legacySafe = await this._readFromSafeStorage(
       LEGACY_SAFE_STORAGE_FILENAME,
       options.safeStorage,
       options.userDataPath,
@@ -684,9 +748,11 @@ class SecureKeyManager {
   /**
    * Check if secure key storage is available
    */
-  isSecureStorageAvailable() {
+  async isSecureStorageAvailable() {
     const envKeyAllowed = allowEnvKey || isLinux;
-    return this.keytarAvailable || Boolean(getSafeStorage()) || (envKeyAllowed && Boolean(process.env.SHEKELSYNC_ENCRYPTION_KEY));
+    if (this.keytarAvailable) return true;
+    if (await resolveSafeStorage()) return true;
+    return envKeyAllowed && Boolean(process.env.SHEKELSYNC_ENCRYPTION_KEY);
   }
 
   /**
