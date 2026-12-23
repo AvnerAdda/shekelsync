@@ -109,6 +109,10 @@ function createForecastRouter({
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { error: 'Too many forecast requests. Try again shortly.', code: 'FORECAST_RATE_LIMITED' },
+    // The Electron server builds this router lazily on the first request and
+    // then reuses it (lazyRouter), so the limiter is created once, not per
+    // request. Its creation-stack check cannot tell the two apart.
+    validate: { creationStack: false },
   }));
   const getDbInstance = () => sqliteDb || getDatabase();
 

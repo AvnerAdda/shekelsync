@@ -1,4 +1,5 @@
 import TransactionActions from '@renderer/shared/components/TransactionActions';
+import InstallmentChip from '@renderer/shared/components/InstallmentChip';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dialog,
@@ -634,6 +635,7 @@ const GlobalTransactionSearch: React.FC<GlobalTransactionSearchProps> = ({
                               <NotesIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                             </Tooltip>
                           )}
+                          <InstallmentChip transaction={transaction} />
                           {transaction.tags?.length > 0 && (
                             <>
                               {transaction.tags.slice(0, 2).map((tag) => (

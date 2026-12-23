@@ -60,7 +60,7 @@ const {
   normalizeTelegramSettings,
 } = require('./telegram-bot');
 const { enforceSingleInstance } = require('./single-instance');
-const { isSafeExternalUrl } = require('./safe-external-url');
+const { isSafeExternalUrl, isAllowedInAppNavigation } = require('./safe-external-url');
 const { createAppLifecycleController } = require('./app-lifecycle');
 const { createMainWindowStartup } = require('./main-window-startup');
 const isPackaged = app.isPackaged;
@@ -1980,14 +1980,7 @@ async function buildMainWindow() {
 
   // Prevent navigation to external websites
   mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
-    const parsedUrl = new URL(navigationUrl);
-
-    const allowedOrigins = new Set([
-      'file://',
-      'http://localhost:3000',
-      'http://localhost:5173',
-    ]);
-    if (!allowedOrigins.has(parsedUrl.origin)) {
+    if (!isAllowedInAppNavigation(navigationUrl, { isDev, devRendererUrl })) {
       event.preventDefault();
     }
   });
@@ -2145,14 +2138,15 @@ app.on('activate', () => {
 app.on('before-quit', appLifecycle.handleBeforeQuit);
 
 // Security: Prevent new window creation
-app.on('web-contents-created', (event, contents) => {
-  contents.on('new-window', (event, navigationUrl) => {
-    event.preventDefault();
-    if (isSafeExternalUrl(navigationUrl)) {
-      shell.openExternal(navigationUrl);
+// ('new-window' was removed in Electron 22; setWindowOpenHandler replaces it.)
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) {
+      shell.openExternal(url);
     } else {
-      console.warn('[security] Blocked openExternal for untrusted URL protocol:', navigationUrl);
+      console.warn('[security] Blocked openExternal for untrusted URL protocol:', url);
     }
+    return { action: 'deny' };
   });
 });
 
@@ -2430,6 +2424,7 @@ handleIpc('api:request', async (event, { method, endpoint, data, headers = {} })
     fetchImpl: fetch,
     getState: getApiProxyState,
     waitForEmbeddedApi: waitForBackendInitialization,
+    logError: (message, meta) => logger.error(message, meta),
   });
 });
 

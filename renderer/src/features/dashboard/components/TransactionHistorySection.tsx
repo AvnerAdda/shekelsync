@@ -1,4 +1,5 @@
 import TransactionActions from '@renderer/shared/components/TransactionActions';
+import InstallmentChip from '@renderer/shared/components/InstallmentChip';
 import React, { lazy, Suspense, useState, useCallback, useEffect } from 'react';
 import {
   Paper,
@@ -2231,6 +2232,7 @@ const TransactionHistorySection: React.FC<TransactionHistorySectionProps> = ({
                               <NotesIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                             </MuiTooltip>
                           )}
+                          <InstallmentChip transaction={txn} />
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                           <Typography variant="caption" sx={{

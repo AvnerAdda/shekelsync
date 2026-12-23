@@ -64,9 +64,14 @@ async function setupAPIServer(mainWindow, options = {}) {
   // Security middleware (applied to all routes)
   app.use(securityHeadersMiddleware);
 
-  // CORS middleware
+  // CORS middleware. The renderer normally reaches this server through the
+  // main-process IPC proxy; dev-server origins are only trusted in development.
+  const corsOrigins = ['file://', 'capacitor://localhost'];
+  if (isDev) {
+    corsOrigins.push('http://localhost:3000', 'http://localhost:5173');
+  }
   app.use(cors({
-    origin: ['http://localhost:3000', 'file://', 'capacitor://localhost'],
+    origin: corsOrigins,
     credentials: true
   }));
 
